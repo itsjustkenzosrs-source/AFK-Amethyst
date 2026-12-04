@@ -35,7 +35,7 @@ public class AfkAmethystChiselReminderOverlay extends OverlayPanel
         }
 
         panelComponent.getChildren().clear();
-        panelComponent.setBackgroundColor(PANEL_COLOR);
+        panelComponent.setBackgroundColor(new Color(24, 16, 32, plugin.getConfig().overlayOpacity()));
         panelComponent.getChildren().add(TitleComponent.builder()
             .text("No chisel in inventory")
             .color(WARNING_COLOR)
