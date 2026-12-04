@@ -4,11 +4,24 @@ import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.ChatMessageType;
+import net.runelite.api.EquipmentInventorySlot;
+import net.runelite.api.Item;
+import net.runelite.api.ItemContainer;
+import net.runelite.api.Player;
 import net.runelite.api.Skill;
-import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.Tile;
+import net.runelite.api.WallObject;
+import net.runelite.api.coords.Angle;
+import net.runelite.api.coords.Direction;
+import net.runelite.api.coords.LocalPoint;
+import net.runelite.api.coords.WorldPoint;
+import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
+import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -16,11 +29,13 @@ import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @Slf4j
-@PluginDescriptor(
-    name = "AFK Amethyst"
-)
+@PluginDescriptor(name = "AFK Amethyst")
 public class AfkAmethystPlugin extends Plugin
 {
+    private static final int AMETHYST_WALL_ID = 11388;
+    private static final int AMETHYST_WALL_ALT_ID = 11389;
+    private static final int EXPERT_MINING_GLOVES_ID = 21392;
+
     @Inject
     private Client client;
 
@@ -34,12 +49,14 @@ public class AfkAmethystPlugin extends Plugin
     private AfkAmethystOverlay overlay;
 
     private final AfkAmethystSession session = new AfkAmethystSession();
+    private final AfkAmethystRockTracker rockTracker = new AfkAmethystRockTracker();
 
     @Override
     protected void startUp()
     {
         session.reset(client.getSkillExperience(Skill.MINING), client.getSkillExperience(Skill.CRAFTING));
         session.initializeInventory(client.getItemContainer(InventoryID.INV));
+        rockTracker.clear();
         overlayManager.add(overlay);
         log.info("AFK Amethyst started");
     }
@@ -48,6 +65,7 @@ public class AfkAmethystPlugin extends Plugin
     protected void shutDown()
     {
         overlayManager.remove(overlay);
+        rockTracker.clear();
         log.info("AFK Amethyst stopped");
     }
 
@@ -64,9 +82,98 @@ public class AfkAmethystPlugin extends Plugin
     }
 
     @Subscribe
+    public void onChatMessage(ChatMessage event)
+    {
+        if ((event.getType() == ChatMessageType.GAMEMESSAGE || event.getType() == ChatMessageType.SPAM)
+            && "You manage to mine some amethyst.".equals(event.getMessage()))
+        {
+            session.recordAmethystMineMessage();
+            rockTracker.onSuccessfulMine();
+        }
+    }
+
+    @Subscribe
+    public void onWallObjectDespawned(WallObjectDespawned event)
+    {
+        rockTracker.onRockDespawned(event.getWallObject());
+    }
+
+    @Subscribe
     public void onGameTick(GameTick event)
     {
         session.onGameTick(event);
+        rockTracker.onGameTick(event);
+        updateTargetRock();
+    }
+
+    private void updateTargetRock()
+    {
+        Player player = client.getLocalPlayer();
+        if (player == null)
+        {
+            return;
+        }
+
+        WorldPoint playerLocation = player.getWorldLocation();
+        if (playerLocation == null)
+        {
+            return;
+        }
+
+        Direction direction = new Angle(player.getOrientation()).getNearestDirection();
+        WorldPoint facingPoint;
+        switch (direction)
+        {
+            case NORTH:
+                facingPoint = playerLocation.dy(1);
+                break;
+            case SOUTH:
+                facingPoint = playerLocation.dy(-1);
+                break;
+            case EAST:
+                facingPoint = playerLocation.dx(1);
+                break;
+            case WEST:
+                facingPoint = playerLocation.dx(-1);
+                break;
+            default:
+                return;
+        }
+
+        LocalPoint localPoint = LocalPoint.fromWorld(client, facingPoint);
+        if (localPoint == null)
+        {
+            return;
+        }
+
+        Tile[][][] tiles = player.getWorldView().getScene().getTiles();
+        int plane = facingPoint.getPlane();
+        int sceneX = localPoint.getSceneX();
+        int sceneY = localPoint.getSceneY();
+        if (plane < 0 || plane >= tiles.length || sceneX < 0 || sceneX >= tiles[plane].length
+            || sceneY < 0 || sceneY >= tiles[plane][sceneX].length)
+        {
+            return;
+        }
+
+        Tile facingTile = tiles[plane][sceneX][sceneY];
+        WallObject wall = facingTile == null ? null : facingTile.getWallObject();
+        if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
+        {
+            rockTracker.targetRock(wall, hasExpertMiningGloves());
+        }
+    }
+
+    private boolean hasExpertMiningGloves()
+    {
+        ItemContainer equipment = client.getItemContainer(InventoryID.EQUIPMENT);
+        if (equipment == null)
+        {
+            return false;
+        }
+
+        Item gloves = equipment.getItem(EquipmentInventorySlot.GLOVES.getSlotIdx());
+        return gloves != null && gloves.getId() == EXPERT_MINING_GLOVES_ID;
     }
 
     @Provides
@@ -83,5 +190,10 @@ public class AfkAmethystPlugin extends Plugin
     AfkAmethystSession getSession()
     {
         return session;
+    }
+
+    AfkAmethystRockTracker getRockTracker()
+    {
+        return rockTracker;
     }
 }
