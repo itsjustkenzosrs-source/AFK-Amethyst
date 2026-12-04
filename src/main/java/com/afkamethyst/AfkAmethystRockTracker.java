@@ -4,19 +4,21 @@ import net.runelite.api.WallObject;
 import net.runelite.api.events.GameTick;
 
 /**
- * Estimates the time until the currently targeted amethyst wall is depleted.
- * The estimate is based on observed successful mining intervals, not the
- * separate 75-second respawn delay.
+ * Estimates how long the currently targeted amethyst wall can continue
+ * producing ore before the player should move to another rock.
+ *
+ * The estimate uses the observed interval between successful mines and the
+ * average depletion point. It does not use the separate 75-second respawn.
  */
 final class AfkAmethystRockTracker
 {
     private static final int DEFAULT_ACTION_TICKS = 8;
-    private static final int NORMAL_MAX_ORES = 3;
-    private static final int EXPERT_MAX_ORES = 4;
+    private static final double NORMAL_EXPECTED_MINES = 2.5;
+    private static final double EXPERT_EXPECTED_MINES = 3.5;
 
     private WallObject currentRock;
     private int successfulMines;
-    private int maxOres = NORMAL_MAX_ORES;
+    private double expectedMines = NORMAL_EXPECTED_MINES;
     private int ticksSinceLastSuccess;
     private int estimatedActionTicks = DEFAULT_ACTION_TICKS;
     private int countdownTicks;
@@ -34,7 +36,7 @@ final class AfkAmethystRockTracker
         {
             currentRock = rock;
             successfulMines = 0;
-            maxOres = expertGloves ? EXPERT_MAX_ORES : NORMAL_MAX_ORES;
+            expectedMines = expertGloves ? EXPERT_EXPECTED_MINES : NORMAL_EXPECTED_MINES;
             ticksSinceLastSuccess = 0;
             countdownTicks = 0;
             observedIntervals = 0;
@@ -52,8 +54,6 @@ final class AfkAmethystRockTracker
 
         if (active && ticksSinceLastSuccess > 0)
         {
-            // Smooth out occasional tick delays while adapting to the player's
-            // actual mining rate and equipment.
             estimatedActionTicks = observedIntervals == 0
                 ? ticksSinceLastSuccess
                 : Math.max(2, (estimatedActionTicks * 2 + ticksSinceLastSuccess) / 3);
@@ -62,8 +62,12 @@ final class AfkAmethystRockTracker
 
         successfulMines++;
         ticksSinceLastSuccess = 0;
-        int estimatedActionsRemaining = Math.max(0, maxOres - successfulMines);
-        countdownTicks = estimatedActionTicks * estimatedActionsRemaining;
+
+        // Amethyst typically depletes after 2-3 successful mines, or 3-4
+        // with Expert Mining Gloves. Use the midpoint as an estimate rather
+        // than assuming every rock always survives to the maximum.
+        double actionsRemaining = Math.max(0.0, expectedMines - successfulMines);
+        countdownTicks = (int) Math.ceil(estimatedActionTicks * actionsRemaining);
         active = true;
     }
 
@@ -108,6 +112,11 @@ final class AfkAmethystRockTracker
         if (!active)
         {
             return "Waiting for mining";
+        }
+
+        if (countdownTicks <= 0)
+        {
+            return "Click another rock";
         }
 
         int seconds = (int) Math.ceil(countdownTicks * 0.6);
