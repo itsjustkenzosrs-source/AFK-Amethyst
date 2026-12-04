@@ -209,7 +209,7 @@ public class AfkAmethystPlugin extends Plugin
 
     boolean isMouseOnGameCanvas()
     {
-        java.awt.Point mouse = client.getMouseCanvasPosition();
+        net.runelite.api.Point mouse = client.getMouseCanvasPosition();
         if (mouse == null)
         {
             return false;
@@ -223,7 +223,7 @@ public class AfkAmethystPlugin extends Plugin
 
         for (Widget viewport : viewports)
         {
-            if (viewport != null && viewport.getBounds() != null && viewport.getBounds().contains(mouse))
+            if (viewport != null && viewport.getBounds() != null && viewport.getBounds().contains(mouse.getX(), mouse.getY()))
             {
                 return true;
             }
