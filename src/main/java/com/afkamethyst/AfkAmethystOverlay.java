@@ -35,7 +35,7 @@ public class AfkAmethystOverlay extends OverlayPanel
     @Override
     public Dimension render(Graphics2D graphics)
     {
-        if (plugin.isMouseOnGameCanvas())
+        if (plugin.isMouseOnGameCanvas() || !plugin.isNearAmethystRocks())
         {
             return null;
         }

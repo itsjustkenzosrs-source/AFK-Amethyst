@@ -30,7 +30,7 @@ public class AfkAmethystRockOverlay extends Overlay
     @Override
     public Dimension render(Graphics2D graphics)
     {
-        if (!plugin.isMouseOnGameCanvas())
+        if (!plugin.isMouseOnGameCanvas() || !plugin.isPlayerNearTrackedRock())
         {
             return null;
         }
