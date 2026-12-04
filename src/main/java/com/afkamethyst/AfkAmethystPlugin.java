@@ -12,7 +12,6 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
-import net.runelite.api.ItemComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
@@ -26,6 +25,8 @@ import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WallObjectDespawned;
+import net.runelite.api.widgets.Widget;
+import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -142,8 +143,9 @@ public class AfkAmethystPlugin extends Plugin
     public void onGameTick(GameTick event)
     {
         session.onGameTick(event);
-        rockTracker.onGameTick(event);
         updateTargetRock();
+        Player player = client.getLocalPlayer();
+        rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
         updateChiselReminder();
     }
 
@@ -201,94 +203,32 @@ public class AfkAmethystPlugin extends Plugin
         WallObject wall = facingTile == null ? null : facingTile.getWallObject();
         if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
         {
-            rockTracker.targetRock(wall, hasExpertMiningGloves(), getPickaxeTicks(), client.getBoostedSkillLevel(Skill.MINING));
+            rockTracker.targetRock(wall, hasExpertMiningGloves());
         }
-    }
-
-    private double getPickaxeTicks()
-    {
-        ItemContainer worn = client.getItemContainer(InventoryID.WORN);
-        if (worn != null)
-        {
-            Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
-            double ticks = getPickaxeTicks(weapon);
-            if (ticks > 0)
-            {
-                return ticks;
-            }
-        }
-
-        ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-        if (inventory != null)
-        {
-            for (Item item : inventory.getItems())
-            {
-                double ticks = getPickaxeTicks(item);
-                if (ticks > 0)
-                {
-                    return ticks;
-                }
-            }
-        }
-        return 3.0;
-    }
-
-    private double getPickaxeTicks(Item item)
-    {
-        if (item == null || item.getId() <= 0)
-        {
-            return -1;
-        }
-        ItemComposition composition = client.getItemDefinition(item.getId());
-        if (composition == null)
-        {
-            return -1;
-        }
-        String name = composition.getName().toLowerCase();
-        if (!name.contains("pickaxe"))
-        {
-            return -1;
-        }
-        if (name.contains("crystal"))
-        {
-            return 2.75;
-        }
-        if (name.contains("dragon") || name.contains("infernal") || name.contains("3rd age"))
-        {
-            return 2.8333333333;
-        }
-        if (name.contains("rune") || name.contains("gilded"))
-        {
-            return 3.0;
-        }
-        if (name.contains("adamant"))
-        {
-            return 4.0;
-        }
-        if (name.contains("mithril") || name.contains("black"))
-        {
-            return 5.0;
-        }
-        if (name.contains("steel"))
-        {
-            return 6.0;
-        }
-        if (name.contains("iron"))
-        {
-            return 7.0;
-        }
-        if (name.contains("bronze"))
-        {
-            return 8.0;
-        }
-        return 3.0;
     }
 
     boolean isMouseOnGameCanvas()
     {
         java.awt.Point mouse = client.getMouseCanvasPosition();
-        return mouse != null && mouse.x >= 0 && mouse.y >= 0
-            && mouse.x < client.getCanvasWidth() && mouse.y < client.getCanvasHeight();
+        if (mouse == null)
+        {
+            return false;
+        }
+
+        Widget[] viewports = {
+            client.getWidget(WidgetInfo.FIXED_VIEWPORT),
+            client.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_OLD_SCHOOL_BOX),
+            client.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_BOTTOM_LINE)
+        };
+
+        for (Widget viewport : viewports)
+        {
+            if (viewport != null && viewport.getBounds() != null && viewport.getBounds().contains(mouse))
+            {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void updateChiselReminder()
