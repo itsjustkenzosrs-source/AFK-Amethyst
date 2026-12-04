@@ -19,6 +19,7 @@ public class AfkAmethystOverlay extends OverlayPanel
 {
     private static final Color LABEL_COLOR = new Color(218, 205, 232);
     private static final Color VALUE_COLOR = new Color(224, 151, 226);
+    private static final Color PANEL_COLOR = new Color(24, 16, 32, 220);
 
     @Inject
     private AfkAmethystPlugin plugin;
@@ -36,11 +37,22 @@ public class AfkAmethystOverlay extends OverlayPanel
     public Dimension render(Graphics2D graphics)
     {
         panelComponent.getChildren().clear();
+        panelComponent.setBackgroundColor(PANEL_COLOR);
         AfkAmethystSession session = plugin.getSession();
 
         panelComponent.getChildren().add(TitleComponent.builder()
             .text("AFK Amethyst")
             .color(new Color(220, 166, 236))
+            .build());
+
+        panelComponent.getChildren().add(TitleComponent.builder()
+            .text("Mining Countdown")
+            .color(LABEL_COLOR)
+            .build());
+
+        panelComponent.getChildren().add(TitleComponent.builder()
+            .text(plugin.getRockTracker().getCountdownText())
+            .color(new Color(239, 145, 225))
             .build());
 
         panelComponent.getChildren().add(new IconLine(
@@ -65,12 +77,12 @@ public class AfkAmethystOverlay extends OverlayPanel
         if (plugin.getConfig().enhancedUtilities())
         {
             panelComponent.getChildren().add(new IconLine(
-                itemManager.getImage(AfkAmethystSession.AMETHYST_ARROW_ID),
+                itemManager.getImage(AfkAmethystSession.AMETHYST_ARROW_TIPS_ID),
                 "Arrowtips made",
                 Integer.toString(session.getArrowTipsMade())));
 
             panelComponent.getChildren().add(new IconLine(
-                itemManager.getImage(AfkAmethystSession.AMETHYST_DART_ID),
+                itemManager.getImage(AfkAmethystSession.AMETHYST_DART_TIP_ID),
                 "Dart tips made",
                 Integer.toString(session.getDartTipsMade())));
 
