@@ -120,6 +120,9 @@ public class AfkAmethystPlugin extends Plugin
             && "You manage to mine some amethyst.".equals(event.getMessage()))
         {
             session.recordAmethystMineMessage();
+            // Capture the facing wall before applying the successful-mine event;
+            // chat and game-tick events can arrive in either order.
+            updateTargetRock();
             rockTracker.onSuccessfulMine();
         }
     }
