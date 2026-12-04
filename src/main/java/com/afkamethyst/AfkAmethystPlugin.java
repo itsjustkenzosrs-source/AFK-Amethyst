@@ -35,6 +35,8 @@ public class AfkAmethystPlugin extends Plugin
     private static final int AMETHYST_WALL_ID = 11388;
     private static final int AMETHYST_WALL_ALT_ID = 11389;
     private static final int EXPERT_MINING_GLOVES_ID = 21392;
+    private static final int CHISEL_ID = 1755;
+    private static final int CHISEL_WARNING_RADIUS = 8;
 
     @Inject
     private Client client;
@@ -48,6 +50,11 @@ public class AfkAmethystPlugin extends Plugin
     @Inject
     private AfkAmethystOverlay overlay;
 
+    @Inject
+    private AfkAmethystChiselReminderOverlay chiselReminderOverlay;
+
+    private boolean chiselReminderVisible;
+
     private final AfkAmethystSession session = new AfkAmethystSession();
     private final AfkAmethystRockTracker rockTracker = new AfkAmethystRockTracker();
 
@@ -58,6 +65,7 @@ public class AfkAmethystPlugin extends Plugin
         session.initializeInventory(client.getItemContainer(InventoryID.INV));
         rockTracker.clear();
         overlayManager.add(overlay);
+        overlayManager.add(chiselReminderOverlay);
         log.info("AFK Amethyst started");
     }
 
@@ -65,6 +73,8 @@ public class AfkAmethystPlugin extends Plugin
     protected void shutDown()
     {
         overlayManager.remove(overlay);
+        overlayManager.remove(chiselReminderOverlay);
+        chiselReminderVisible = false;
         rockTracker.clear();
         log.info("AFK Amethyst stopped");
     }
@@ -104,6 +114,7 @@ public class AfkAmethystPlugin extends Plugin
         session.onGameTick(event);
         rockTracker.onGameTick(event);
         updateTargetRock();
+        updateChiselReminder();
     }
 
     private void updateTargetRock()
