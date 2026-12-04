@@ -4,7 +4,6 @@ import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
@@ -70,7 +69,7 @@ public class AfkAmethystFullscreenOverlay extends Overlay
             boolean utilities = plugin.getConfig().enhancedUtilities();
             int panelWidth = 440;
             int rowHeight = 38;
-            int rows = utilities ? 7 : 4;
+            int rows = utilities ? 6 : 3;
             int panelHeight = 132 + rows * rowHeight;
             int x = (canvasWidth - panelWidth) / 2;
             int y = (canvasHeight - panelHeight) / 2;
