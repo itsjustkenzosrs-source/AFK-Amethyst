@@ -17,7 +17,6 @@ import net.runelite.api.gameval.InventoryID;
  */
 final class AfkAmethystSession
 {
-    static final int AMETHYST_ID = 21347;
     static final int AMETHYST_ARROW_ID = 21326;
     static final int AMETHYST_ARROW_TIPS_ID = 21350;
     static final int AMETHYST_DART_ID = 25849;
@@ -34,7 +33,6 @@ final class AfkAmethystSession
     private int inventorySlotsRemaining = 28;
     private int pendingMiningXp;
     private int pendingCraftingXp;
-    private int pendingAmethyst;
     private int pendingArrowTips;
     private int pendingDartTips;
     private long firstMiningXpAt;
@@ -52,7 +50,6 @@ final class AfkAmethystSession
         inventorySlotsRemaining = 28;
         pendingMiningXp = 0;
         pendingCraftingXp = 0;
-        pendingAmethyst = 0;
         pendingArrowTips = 0;
         pendingDartTips = 0;
         firstMiningXpAt = 0L;
@@ -96,8 +93,10 @@ final class AfkAmethystSession
 
     void recordAmethystMineMessage()
     {
-        // Mining messages are the authoritative signal that an ore was mined.
-        // The inventory/XP correlation remains the source for session totals.
+        // The exact game message is emitted for each successful amethyst mine.
+        // Count it directly instead of relying on inventory and XP events
+        // arriving in the same client tick.
+        amethystMined++;
     }
 
     void onInventoryChanged(ItemContainerChanged event)
@@ -131,7 +130,6 @@ final class AfkAmethystSession
 
         if (countChanges && inventoryInitialized)
         {
-            pendingAmethyst += positiveDifference(current, previousInventory, AMETHYST_ID);
             pendingArrowTips += positiveDifference(current, previousInventory, AMETHYST_ARROW_TIPS_ID);
             pendingDartTips += positiveDifference(current, previousInventory, AMETHYST_DART_TIP_ID);
         }
@@ -143,11 +141,6 @@ final class AfkAmethystSession
 
     void onGameTick(GameTick event)
     {
-        if (pendingMiningXp > 0)
-        {
-            amethystMined += pendingAmethyst;
-        }
-
         if (pendingCraftingXp > 0)
         {
             arrowTipsMade += pendingArrowTips;
@@ -156,7 +149,6 @@ final class AfkAmethystSession
 
         pendingMiningXp = 0;
         pendingCraftingXp = 0;
-        pendingAmethyst = 0;
         pendingArrowTips = 0;
         pendingDartTips = 0;
     }
