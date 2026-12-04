@@ -166,7 +166,7 @@ public class AfkAmethystPlugin extends Plugin
 
     private boolean hasExpertMiningGloves()
     {
-        ItemContainer equipment = client.getItemContainer(InventoryID.EQUIPMENT);
+        ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
         if (equipment == null)
         {
             return false;
