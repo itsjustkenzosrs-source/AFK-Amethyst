@@ -24,8 +24,8 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WallObjectDespawned;
 import net.runelite.api.widgets.Widget;
-import net.runelite.api.widgets.WidgetInfo;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -202,9 +202,9 @@ public class AfkAmethystPlugin extends Plugin
         }
 
         Widget[] viewports = {
-            client.getWidget(WidgetInfo.FIXED_VIEWPORT),
-            client.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_OLD_SCHOOL_BOX),
-            client.getWidget(WidgetInfo.RESIZABLE_VIEWPORT_BOTTOM_LINE)
+            client.getWidget(InterfaceID.Toplevel.OVERLAY_HUD),
+            client.getWidget(InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT),
+            client.getWidget(InterfaceID.ToplevelPreEoc.HUD_CONTAINER_FRONT)
         };
 
         for (Widget viewport : viewports)
