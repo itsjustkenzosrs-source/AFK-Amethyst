@@ -5,12 +5,15 @@ import java.util.Map;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
 import net.runelite.api.Skill;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.gameval.InventoryID;
 
 /**
  * Tracks statistics for the current plugin session only.
+ * Inventory gains are only credited when paired with the relevant skill XP
+ * during the same game tick, avoiding bank withdrawals and existing stock.
  */
 final class AfkAmethystSession
 {
@@ -22,49 +25,73 @@ final class AfkAmethystSession
 
     private final Map<Integer, Integer> previousInventory = new HashMap<>();
     private boolean inventoryInitialized;
-    private int startingMiningXp = -1;
+    private int lastMiningXp = -1;
+    private int lastCraftingXp = -1;
     private int miningXpGained;
     private int amethystMined;
     private int arrowTipsMade;
     private int dartTipsMade;
     private int inventorySlotsRemaining = 28;
+    private int pendingMiningXp;
+    private int pendingCraftingXp;
+    private int pendingAmethyst;
+    private int pendingArrowTips;
+    private int pendingDartTips;
     private long firstMiningXpAt;
 
-    void reset(int currentMiningXp)
+    void reset(int currentMiningXp, int currentCraftingXp)
     {
         previousInventory.clear();
         inventoryInitialized = false;
-        startingMiningXp = currentMiningXp;
+        lastMiningXp = currentMiningXp;
+        lastCraftingXp = currentCraftingXp;
         miningXpGained = 0;
         amethystMined = 0;
         arrowTipsMade = 0;
         dartTipsMade = 0;
         inventorySlotsRemaining = 28;
+        pendingMiningXp = 0;
+        pendingCraftingXp = 0;
+        pendingAmethyst = 0;
+        pendingArrowTips = 0;
+        pendingDartTips = 0;
         firstMiningXpAt = 0L;
-    }
-
-    void onStatChanged(StatChanged event)
-    {
-        if (event.getSkill() != Skill.MINING)
-        {
-            return;
-        }
-
-        if (startingMiningXp < 0)
-        {
-            startingMiningXp = event.getXp();
-        }
-
-        miningXpGained = Math.max(0, event.getXp() - startingMiningXp);
-        if (miningXpGained > 0 && firstMiningXpAt == 0L)
-        {
-            firstMiningXpAt = System.currentTimeMillis();
-        }
     }
 
     void initializeInventory(ItemContainer container)
     {
         snapshotInventory(container, false);
+    }
+
+    void onStatChanged(StatChanged event)
+    {
+        if (event.getSkill() == Skill.MINING)
+        {
+            if (lastMiningXp < 0)
+            {
+                lastMiningXp = event.getXp();
+            }
+
+            int gained = Math.max(0, event.getXp() - lastMiningXp);
+            miningXpGained += gained;
+            pendingMiningXp += gained;
+            lastMiningXp = event.getXp();
+
+            if (miningXpGained > 0 && firstMiningXpAt == 0L)
+            {
+                firstMiningXpAt = System.currentTimeMillis();
+            }
+        }
+        else if (event.getSkill() == Skill.CRAFTING)
+        {
+            if (lastCraftingXp < 0)
+            {
+                lastCraftingXp = event.getXp();
+            }
+
+            pendingCraftingXp += Math.max(0, event.getXp() - lastCraftingXp);
+            lastCraftingXp = event.getXp();
+        }
     }
 
     void onInventoryChanged(ItemContainerChanged event)
@@ -75,7 +102,7 @@ final class AfkAmethystSession
         }
     }
 
-    private void snapshotInventory(ItemContainer container, boolean countProduction)
+    private void snapshotInventory(ItemContainer container, boolean countChanges)
     {
         Map<Integer, Integer> current = new HashMap<>();
         int occupiedSlots = 0;
@@ -96,16 +123,36 @@ final class AfkAmethystSession
 
         inventorySlotsRemaining = Math.max(0, 28 - occupiedSlots);
 
-        if (countProduction && inventoryInitialized)
+        if (countChanges && inventoryInitialized)
         {
-            amethystMined += positiveDifference(current, previousInventory, AMETHYST_ID);
-            arrowTipsMade += positiveDifference(current, previousInventory, AMETHYST_ARROW_TIPS_ID);
-            dartTipsMade += positiveDifference(current, previousInventory, AMETHYST_DART_TIP_ID);
+            pendingAmethyst += positiveDifference(current, previousInventory, AMETHYST_ID);
+            pendingArrowTips += positiveDifference(current, previousInventory, AMETHYST_ARROW_TIPS_ID);
+            pendingDartTips += positiveDifference(current, previousInventory, AMETHYST_DART_TIP_ID);
         }
 
         previousInventory.clear();
         previousInventory.putAll(current);
         inventoryInitialized = true;
+    }
+
+    void onGameTick(GameTick event)
+    {
+        if (pendingMiningXp > 0)
+        {
+            amethystMined += pendingAmethyst;
+        }
+
+        if (pendingCraftingXp > 0)
+        {
+            arrowTipsMade += pendingArrowTips;
+            dartTipsMade += pendingDartTips;
+        }
+
+        pendingMiningXp = 0;
+        pendingCraftingXp = 0;
+        pendingAmethyst = 0;
+        pendingArrowTips = 0;
+        pendingDartTips = 0;
     }
 
     private int positiveDifference(Map<Integer, Integer> current, Map<Integer, Integer> previous, int itemId)
