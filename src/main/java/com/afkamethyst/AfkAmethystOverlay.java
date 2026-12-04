@@ -35,7 +35,7 @@ public class AfkAmethystOverlay extends OverlayPanel
     @Override
     public Dimension render(Graphics2D graphics)
     {
-        if (plugin.isMouseOnGameCanvas() || !plugin.isNearAmethystRocks())
+        if (!plugin.isMouseOnGameCanvas() || !plugin.isNearAmethystRocks())
         {
             return null;
         }
@@ -74,13 +74,6 @@ public class AfkAmethystOverlay extends OverlayPanel
         panelComponent.getChildren().add(LineComponent.builder()
             .left("Mining XP gained")
             .right(Integer.toString(session.getMiningXpGained()))
-            .leftColor(LABEL_COLOR)
-            .rightColor(VALUE_COLOR)
-            .build());
-
-        panelComponent.getChildren().add(LineComponent.builder()
-            .left("Mining XP / hour")
-            .right(Integer.toString(session.getMiningXpPerHour()))
             .leftColor(LABEL_COLOR)
             .rightColor(VALUE_COLOR)
             .build());
