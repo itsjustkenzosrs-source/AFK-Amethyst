@@ -62,14 +62,21 @@ final class AfkAmethystSession
         }
     }
 
+    void initializeInventory(ItemContainer container)
+    {
+        snapshotInventory(container, false);
+    }
+
     void onInventoryChanged(ItemContainerChanged event)
     {
-        if (event.getContainerId() != InventoryID.INV)
+        if (event.getContainerId() == InventoryID.INV)
         {
-            return;
+            snapshotInventory(event.getItemContainer(), true);
         }
+    }
 
-        ItemContainer container = event.getItemContainer();
+    private void snapshotInventory(ItemContainer container, boolean countProduction)
+    {
         Map<Integer, Integer> current = new HashMap<>();
         int occupiedSlots = 0;
 
@@ -89,7 +96,7 @@ final class AfkAmethystSession
 
         inventorySlotsRemaining = Math.max(0, 28 - occupiedSlots);
 
-        if (inventoryInitialized)
+        if (countProduction && inventoryInitialized)
         {
             amethystMined += positiveDifference(current, previousInventory, AMETHYST_ID);
             arrowTipsMade += positiveDifference(current, previousInventory, AMETHYST_ARROW_TIPS_ID);
