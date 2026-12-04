@@ -17,7 +17,6 @@ import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
 import net.runelite.api.WallObject;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -80,6 +79,7 @@ public class AfkAmethystPlugin extends Plugin
     private AfkAmethystRockOverlay rockOverlay;
 
     private boolean chiselReminderVisible;
+    private boolean nearAmethystRocks;
     private boolean sessionInitialized;
 
     private final AfkAmethystSession session = new AfkAmethystSession();
@@ -103,6 +103,7 @@ public class AfkAmethystPlugin extends Plugin
         overlayManager.remove(chiselReminderOverlay);
         overlayManager.remove(rockOverlay);
         chiselReminderVisible = false;
+        nearAmethystRocks = false;
         sessionInitialized = false;
         rockTracker.clear();
         log.info("AFK Amethyst stopped");
@@ -201,6 +202,7 @@ public class AfkAmethystPlugin extends Plugin
         session.onGameTick(event);
         Player player = client.getLocalPlayer();
         rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
+        updateNearbyAmethystRocks();
         updateChiselReminder();
     }
 
@@ -240,28 +242,11 @@ public class AfkAmethystPlugin extends Plugin
         return false;
     }
 
-    private void updateChiselReminder()
+    private void updateNearbyAmethystRocks()
     {
-        chiselReminderVisible = false;
-        if (!config.enhancedUtilities())
-        {
-            return;
-        }
-
-        ItemContainer inventory = client.getItemContainer(InventoryID.INV);
-        if (inventory != null)
-        {
-            for (Item item : inventory.getItems())
-            {
-                if (item != null && item.getId() == CHISEL_ID && item.getQuantity() > 0)
-                {
-                    return;
-                }
-            }
-        }
-
+        nearAmethystRocks = false;
         Player player = client.getLocalPlayer();
-        if (player == null || player.getLocalLocation() == null)
+        if (player == null || player.getLocalLocation() == null || player.getWorldLocation() == null)
         {
             return;
         }
@@ -289,11 +274,39 @@ public class AfkAmethystPlugin extends Plugin
                 WallObject wall = tile == null ? null : tile.getWallObject();
                 if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
                 {
-                    chiselReminderVisible = true;
+                    nearAmethystRocks = true;
                     return;
                 }
             }
         }
+    }
+
+    boolean isNearAmethystRocks()
+    {
+        return nearAmethystRocks;
+    }
+
+    private void updateChiselReminder()
+    {
+        chiselReminderVisible = false;
+        if (!config.enhancedUtilities() || !nearAmethystRocks)
+        {
+            return;
+        }
+
+        ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+        if (inventory != null)
+        {
+            for (Item item : inventory.getItems())
+            {
+                if (item != null && item.getId() == CHISEL_ID && item.getQuantity() > 0)
+                {
+                    return;
+                }
+            }
+        }
+
+        chiselReminderVisible = true;
     }
 
     boolean isChiselReminderVisible()
