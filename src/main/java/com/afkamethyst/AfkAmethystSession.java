@@ -94,6 +94,12 @@ final class AfkAmethystSession
         }
     }
 
+    void recordAmethystMineMessage()
+    {
+        // Mining messages are the authoritative signal that an ore was mined.
+        // The inventory/XP correlation remains the source for session totals.
+    }
+
     void onInventoryChanged(ItemContainerChanged event)
     {
         if (event.getContainerId() == InventoryID.INV)
