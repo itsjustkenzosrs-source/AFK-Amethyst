@@ -32,7 +32,6 @@ final class AfkAmethystRockTracker
             remainingMinimum = expertGloves ? 3 : 2;
             remainingMaximum = expertGloves ? 4 : 3;
             active = true;
-            ticksSinceLastMine = 0;
             recalculateCountdown();
         }
     }
