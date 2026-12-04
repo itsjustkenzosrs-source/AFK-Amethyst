@@ -19,7 +19,6 @@ public class AfkAmethystOverlay extends OverlayPanel
 {
     private static final Color LABEL_COLOR = new Color(218, 205, 232);
     private static final Color VALUE_COLOR = new Color(224, 151, 226);
-    private static final Color PANEL_COLOR = new Color(24, 16, 32, 220);
 
     @Inject
     private AfkAmethystPlugin plugin;
@@ -59,7 +58,15 @@ public class AfkAmethystOverlay extends OverlayPanel
             .color(new Color(239, 145, 225))
             .build());
 
-        panelComponent.getChildren().add(LineComponent.builder()\n            .left("Remaining Amethyst")\n            .right(plugin.getRockTracker().getRemainingText().isEmpty() ? "—" : plugin.getRockTracker().getRemainingText())\n            .leftColor(LABEL_COLOR)\n            .rightColor(VALUE_COLOR)\n            .build());\n\n        panelComponent.getChildren().add(new IconLine(
+        String remaining = plugin.getRockTracker().getRemainingText();
+        panelComponent.getChildren().add(LineComponent.builder()
+            .left("Remaining Amethyst")
+            .right(remaining.isEmpty() ? "—" : remaining)
+            .leftColor(LABEL_COLOR)
+            .rightColor(VALUE_COLOR)
+            .build());
+
+        panelComponent.getChildren().add(new IconLine(
             itemManager.getImage(AfkAmethystSession.AMETHYST_ID),
             "Amethyst mined",
             Integer.toString(session.getAmethystMined())));
