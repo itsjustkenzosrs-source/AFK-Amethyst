@@ -55,7 +55,7 @@ public class AfkAmethystRockOverlay extends Overlay
         graphics.setColor(BACKGROUND);
         graphics.fillRoundRect(x, y, width + 14, 22, 8, 8);
         graphics.setColor(TEXT);
-        graphics.drawString(label, point.x - width / 2, point.y);
+        graphics.drawString(label, point.getX() - width / 2, point.getY());
         return null;
     }
 }
