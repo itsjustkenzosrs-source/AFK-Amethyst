@@ -27,7 +27,7 @@ final class AfkAmethystRockTracker
             return;
         }
 
-        if (currentRock == null || !currentRock.equals(rock))
+        if (!sameRock(currentRock, rock))
         {
             currentRock = rock;
             remainingMinimum = expertGloves ? 3 : 2;
@@ -102,10 +102,18 @@ final class AfkAmethystRockTracker
 
     void onRockDespawned(WallObject rock)
     {
-        if (currentRock != null && currentRock.equals(rock))
+        if (sameRock(currentRock, rock))
         {
             clear();
         }
+    }
+
+    private boolean sameRock(WallObject first, WallObject second)
+    {
+        return first != null && second != null
+            && first.getId() == second.getId()
+            && first.getWorldLocation() != null
+            && first.getWorldLocation().equals(second.getWorldLocation());
     }
 
     void clear()
