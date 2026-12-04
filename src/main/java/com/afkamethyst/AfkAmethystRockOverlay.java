@@ -50,8 +50,8 @@ public class AfkAmethystRockOverlay extends Overlay
         }
 
         int width = graphics.getFontMetrics().stringWidth(label);
-        int x = point.x - width / 2 - 7;
-        int y = point.y - 15;
+        int x = point.getX() - width / 2 - 7;
+        int y = point.getY() - 15;
         graphics.setColor(BACKGROUND);
         graphics.fillRoundRect(x, y, width + 14, 22, 8, 8);
         graphics.setColor(TEXT);
