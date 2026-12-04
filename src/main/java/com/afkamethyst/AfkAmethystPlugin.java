@@ -12,6 +12,7 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.ItemComposition;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
@@ -75,6 +76,9 @@ public class AfkAmethystPlugin extends Plugin
     @Inject
     private AfkAmethystChiselReminderOverlay chiselReminderOverlay;
 
+    @Inject
+    private AfkAmethystRockOverlay rockOverlay;
+
     private boolean chiselReminderVisible;
 
     private final AfkAmethystSession session = new AfkAmethystSession();
@@ -88,6 +92,7 @@ public class AfkAmethystPlugin extends Plugin
         rockTracker.clear();
         overlayManager.add(overlay);
         overlayManager.add(chiselReminderOverlay);
+        overlayManager.add(rockOverlay);
         log.info("AFK Amethyst started");
     }
 
@@ -96,6 +101,7 @@ public class AfkAmethystPlugin extends Plugin
     {
         overlayManager.remove(overlay);
         overlayManager.remove(chiselReminderOverlay);
+        overlayManager.remove(rockOverlay);
         chiselReminderVisible = false;
         rockTracker.clear();
         log.info("AFK Amethyst stopped");
@@ -122,7 +128,6 @@ public class AfkAmethystPlugin extends Plugin
             session.recordAmethystMineMessage();
             // Capture the facing wall before applying the successful-mine event;
             // chat and game-tick events can arrive in either order.
-            updateTargetRock();
             rockTracker.onSuccessfulMine();
         }
     }
@@ -196,8 +201,94 @@ public class AfkAmethystPlugin extends Plugin
         WallObject wall = facingTile == null ? null : facingTile.getWallObject();
         if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
         {
-            rockTracker.targetRock(wall, hasExpertMiningGloves());
+            rockTracker.targetRock(wall, hasExpertMiningGloves(), getPickaxeTicks(), client.getBoostedSkillLevel(Skill.MINING));
         }
+    }
+
+    private double getPickaxeTicks()
+    {
+        ItemContainer worn = client.getItemContainer(InventoryID.WORN);
+        if (worn != null)
+        {
+            Item weapon = worn.getItem(EquipmentInventorySlot.WEAPON.getSlotIdx());
+            double ticks = getPickaxeTicks(weapon);
+            if (ticks > 0)
+            {
+                return ticks;
+            }
+        }
+
+        ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+        if (inventory != null)
+        {
+            for (Item item : inventory.getItems())
+            {
+                double ticks = getPickaxeTicks(item);
+                if (ticks > 0)
+                {
+                    return ticks;
+                }
+            }
+        }
+        return 3.0;
+    }
+
+    private double getPickaxeTicks(Item item)
+    {
+        if (item == null || item.getId() <= 0)
+        {
+            return -1;
+        }
+        ItemComposition composition = client.getItemDefinition(item.getId());
+        if (composition == null)
+        {
+            return -1;
+        }
+        String name = composition.getName().toLowerCase();
+        if (!name.contains("pickaxe"))
+        {
+            return -1;
+        }
+        if (name.contains("crystal"))
+        {
+            return 2.75;
+        }
+        if (name.contains("dragon") || name.contains("infernal") || name.contains("3rd age"))
+        {
+            return 2.8333333333;
+        }
+        if (name.contains("rune") || name.contains("gilded"))
+        {
+            return 3.0;
+        }
+        if (name.contains("adamant"))
+        {
+            return 4.0;
+        }
+        if (name.contains("mithril") || name.contains("black"))
+        {
+            return 5.0;
+        }
+        if (name.contains("steel"))
+        {
+            return 6.0;
+        }
+        if (name.contains("iron"))
+        {
+            return 7.0;
+        }
+        if (name.contains("bronze"))
+        {
+            return 8.0;
+        }
+        return 3.0;
+    }
+
+    boolean isMouseOnGameCanvas()
+    {
+        java.awt.Point mouse = client.getMouseCanvasPosition();
+        return mouse != null && mouse.x >= 0 && mouse.y >= 0
+            && mouse.x < client.getCanvasWidth() && mouse.y < client.getCanvasHeight();
     }
 
     private void updateChiselReminder()
