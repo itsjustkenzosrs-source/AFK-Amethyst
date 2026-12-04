@@ -19,7 +19,7 @@ final class AfkAmethystRockTracker
     private boolean hasPreviousMine;
     private boolean active;
 
-    void targetRock(WallObject rock, boolean expertGloves, double ignoredRollTicks, int ignoredMiningLevel)
+    void targetRock(WallObject rock, boolean expertGloves)
     {
         if (rock == null)
         {
@@ -71,9 +71,9 @@ final class AfkAmethystRockTracker
         countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerSuccessfulMine);
     }
 
-    void onGameTick(GameTick event)
+    void onGameTick(GameTick event, boolean mining)
     {
-        if (!active)
+        if (!active || !mining)
         {
             return;
         }
