@@ -12,14 +12,12 @@ import net.runelite.api.gameval.InventoryID;
 
 /**
  * Tracks statistics for the current plugin session only.
- * Inventory gains are only credited when paired with the relevant skill XP
- * during the same game tick, avoiding bank withdrawals and existing stock.
+ * Amethyst mining is counted from the game's successful-mine message;
+ * crafted products are correlated with Crafting XP to avoid counting stock.
  */
 final class AfkAmethystSession
 {
-    static final int AMETHYST_ARROW_ID = 21326;
     static final int AMETHYST_ARROW_TIPS_ID = 21350;
-    static final int AMETHYST_DART_ID = 25849;
     static final int AMETHYST_DART_TIP_ID = 25853;
 
     private final Map<Integer, Integer> previousInventory = new HashMap<>();
@@ -31,7 +29,6 @@ final class AfkAmethystSession
     private int arrowTipsMade;
     private int dartTipsMade;
     private int inventorySlotsRemaining = 28;
-    private int pendingMiningXp;
     private int pendingCraftingXp;
     private int pendingArrowTips;
     private int pendingDartTips;
@@ -48,7 +45,6 @@ final class AfkAmethystSession
         arrowTipsMade = 0;
         dartTipsMade = 0;
         inventorySlotsRemaining = 28;
-        pendingMiningXp = 0;
         pendingCraftingXp = 0;
         pendingArrowTips = 0;
         pendingDartTips = 0;
@@ -71,7 +67,6 @@ final class AfkAmethystSession
 
             int gained = Math.max(0, event.getXp() - lastMiningXp);
             miningXpGained += gained;
-            pendingMiningXp += gained;
             lastMiningXp = event.getXp();
 
             if (miningXpGained > 0 && firstMiningXpAt == 0L)
@@ -147,7 +142,6 @@ final class AfkAmethystSession
             dartTipsMade += pendingDartTips;
         }
 
-        pendingMiningXp = 0;
         pendingCraftingXp = 0;
         pendingArrowTips = 0;
         pendingDartTips = 0;
