@@ -1,8 +1,12 @@
 package com.afkamethyst;
 
 import com.google.inject.Provides;
+import java.util.Arrays;
+import java.util.HashSet;
+import java.util.Set;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.AnimationID;
 import net.runelite.api.Client;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.EquipmentInventorySlot;
@@ -37,6 +41,24 @@ public class AfkAmethystPlugin extends Plugin
     private static final int EXPERT_MINING_GLOVES_ID = 21392;
     private static final int CHISEL_ID = 1755;
     private static final int CHISEL_WARNING_RADIUS = 8;
+
+    private static final Set<Integer> MINING_ANIMATIONS = new HashSet<>(Arrays.asList(
+        AnimationID.MINING_MOTHERLODE_3A,
+        AnimationID.MINING_MOTHERLODE_ADAMANT,
+        AnimationID.MINING_MOTHERLODE_BLACK,
+        AnimationID.MINING_MOTHERLODE_BRONZE,
+        AnimationID.MINING_MOTHERLODE_CRYSTAL,
+        AnimationID.MINING_MOTHERLODE_DRAGON,
+        AnimationID.MINING_MOTHERLODE_DRAGON_OR,
+        AnimationID.MINING_MOTHERLODE_DRAGON_OR_TRAILBLAZER,
+        AnimationID.MINING_MOTHERLODE_DRAGON_UPGRADED,
+        AnimationID.MINING_MOTHERLODE_GILDED,
+        AnimationID.MINING_MOTHERLODE_INFERNAL,
+        AnimationID.MINING_MOTHERLODE_IRON,
+        AnimationID.MINING_MOTHERLODE_MITHRIL,
+        AnimationID.MINING_MOTHERLODE_RUNE,
+        AnimationID.MINING_MOTHERLODE_STEEL
+    ));
 
     @Inject
     private Client client;
@@ -120,7 +142,7 @@ public class AfkAmethystPlugin extends Plugin
     private void updateTargetRock()
     {
         Player player = client.getLocalPlayer();
-        if (player == null)
+        if (player == null || !MINING_ANIMATIONS.contains(player.getAnimation()))
         {
             return;
         }
