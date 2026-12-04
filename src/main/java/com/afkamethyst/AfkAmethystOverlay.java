@@ -37,7 +37,7 @@ public class AfkAmethystOverlay extends OverlayPanel
     public Dimension render(Graphics2D graphics)
     {
         panelComponent.getChildren().clear();
-        panelComponent.setBackgroundColor(PANEL_COLOR);
+        panelComponent.setBackgroundColor(new Color(24, 16, 32, plugin.getConfig().overlayOpacity()));
         AfkAmethystSession session = plugin.getSession();
 
         panelComponent.getChildren().add(TitleComponent.builder()
