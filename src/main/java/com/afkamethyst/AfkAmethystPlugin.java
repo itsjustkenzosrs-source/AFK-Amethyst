@@ -12,17 +12,15 @@ import net.runelite.api.ChatMessageType;
 import net.runelite.api.EquipmentInventorySlot;
 import net.runelite.api.Item;
 import net.runelite.api.ItemContainer;
+import net.runelite.api.MenuAction;
 import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
 import net.runelite.api.WallObject;
-import net.runelite.api.coords.Angle;
-import net.runelite.api.coords.Direction;
-import net.runelite.api.coords.LocalPoint;
-import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WallObjectDespawned;
 import net.runelite.api.widgets.Widget;
@@ -127,10 +125,57 @@ public class AfkAmethystPlugin extends Plugin
             && "You manage to mine some amethyst.".equals(event.getMessage()))
         {
             session.recordAmethystMineMessage();
-            // Capture the facing wall before applying the successful-mine event;
-            // chat and game-tick events can arrive in either order.
+            // The tracker is bound to the wall object selected by the player's
+            // Mine interaction, rather than whichever rock happens to be in front.
             rockTracker.onSuccessfulMine();
         }
+    }
+
+    @Subscribe
+    public void onMenuOptionClicked(MenuOptionClicked event)
+    {
+        if (!"Mine".equalsIgnoreCase(event.getMenuOption()) || !isObjectOption(event.getMenuAction()))
+        {
+            return;
+        }
+
+        int objectId = event.getId();
+        if (objectId != AMETHYST_WALL_ID && objectId != AMETHYST_WALL_ALT_ID)
+        {
+            return;
+        }
+
+        Player player = client.getLocalPlayer();
+        if (player == null || player.getWorldLocation() == null)
+        {
+            return;
+        }
+
+        int sceneX = event.getParam0();
+        int sceneY = event.getParam1();
+        int plane = player.getWorldLocation().getPlane();
+        Tile[][][] tiles = player.getWorldView().getScene().getTiles();
+        if (plane < 0 || plane >= tiles.length || sceneX < 0 || sceneX >= tiles[plane].length
+            || tiles[plane][sceneX] == null || sceneY < 0 || sceneY >= tiles[plane][sceneX].length)
+        {
+            return;
+        }
+
+        Tile tile = tiles[plane][sceneX][sceneY];
+        WallObject wall = tile == null ? null : tile.getWallObject();
+        if (wall != null && wall.getId() == objectId)
+        {
+            rockTracker.targetRock(wall, hasExpertMiningGloves());
+        }
+    }
+
+    private boolean isObjectOption(MenuAction action)
+    {
+        return action == MenuAction.GAME_OBJECT_FIRST_OPTION
+            || action == MenuAction.GAME_OBJECT_SECOND_OPTION
+            || action == MenuAction.GAME_OBJECT_THIRD_OPTION
+            || action == MenuAction.GAME_OBJECT_FOURTH_OPTION
+            || action == MenuAction.GAME_OBJECT_FIFTH_OPTION;
     }
 
     @Subscribe
@@ -143,68 +188,9 @@ public class AfkAmethystPlugin extends Plugin
     public void onGameTick(GameTick event)
     {
         session.onGameTick(event);
-        updateTargetRock();
         Player player = client.getLocalPlayer();
         rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
         updateChiselReminder();
-    }
-
-    private void updateTargetRock()
-    {
-        Player player = client.getLocalPlayer();
-        if (player == null || !MINING_ANIMATIONS.contains(player.getAnimation()))
-        {
-            return;
-        }
-
-        WorldPoint playerLocation = player.getWorldLocation();
-        if (playerLocation == null)
-        {
-            return;
-        }
-
-        Direction direction = new Angle(player.getOrientation()).getNearestDirection();
-        WorldPoint facingPoint;
-        switch (direction)
-        {
-            case NORTH:
-                facingPoint = playerLocation.dy(1);
-                break;
-            case SOUTH:
-                facingPoint = playerLocation.dy(-1);
-                break;
-            case EAST:
-                facingPoint = playerLocation.dx(1);
-                break;
-            case WEST:
-                facingPoint = playerLocation.dx(-1);
-                break;
-            default:
-                return;
-        }
-
-        LocalPoint localPoint = LocalPoint.fromWorld(client, facingPoint);
-        if (localPoint == null)
-        {
-            return;
-        }
-
-        Tile[][][] tiles = player.getWorldView().getScene().getTiles();
-        int plane = facingPoint.getPlane();
-        int sceneX = localPoint.getSceneX();
-        int sceneY = localPoint.getSceneY();
-        if (plane < 0 || plane >= tiles.length || sceneX < 0 || sceneX >= tiles[plane].length
-            || sceneY < 0 || sceneY >= tiles[plane][sceneX].length)
-        {
-            return;
-        }
-
-        Tile facingTile = tiles[plane][sceneX][sceneY];
-        WallObject wall = facingTile == null ? null : facingTile.getWallObject();
-        if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
-        {
-            rockTracker.targetRock(wall, hasExpertMiningGloves());
-        }
     }
 
     boolean isMouseOnGameCanvas()
