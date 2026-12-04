@@ -36,6 +36,10 @@ public class AfkAmethystOverlay extends OverlayPanel
     @Override
     public Dimension render(Graphics2D graphics)
     {
+        if (plugin.isMouseOnGameCanvas())
+        {
+            return null;
+        }
         panelComponent.getChildren().clear();
         panelComponent.setBackgroundColor(new Color(24, 16, 32, plugin.getConfig().overlayOpacity()));
         AfkAmethystSession session = plugin.getSession();
@@ -55,7 +59,7 @@ public class AfkAmethystOverlay extends OverlayPanel
             .color(new Color(239, 145, 225))
             .build());
 
-        panelComponent.getChildren().add(new IconLine(
+        panelComponent.getChildren().add(LineComponent.builder()\n            .left("Remaining Amethyst")\n            .right(plugin.getRockTracker().getRemainingText().isEmpty() ? "—" : plugin.getRockTracker().getRemainingText())\n            .leftColor(LABEL_COLOR)\n            .rightColor(VALUE_COLOR)\n            .build());\n\n        panelComponent.getChildren().add(new IconLine(
             itemManager.getImage(AfkAmethystSession.AMETHYST_ID),
             "Amethyst mined",
             Integer.toString(session.getAmethystMined())));
