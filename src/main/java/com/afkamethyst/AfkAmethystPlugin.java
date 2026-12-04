@@ -79,6 +79,7 @@ public class AfkAmethystPlugin extends Plugin
     private AfkAmethystRockOverlay rockOverlay;
 
     private boolean chiselReminderVisible;
+    private boolean sessionInitialized;
 
     private final AfkAmethystSession session = new AfkAmethystSession();
     private final AfkAmethystRockTracker rockTracker = new AfkAmethystRockTracker();
@@ -86,8 +87,7 @@ public class AfkAmethystPlugin extends Plugin
     @Override
     protected void startUp()
     {
-        session.reset(client.getSkillExperience(Skill.MINING), client.getSkillExperience(Skill.CRAFTING));
-        session.initializeInventory(client.getItemContainer(InventoryID.INV));
+        sessionInitialized = false;
         rockTracker.clear();
         overlayManager.add(overlay);
         overlayManager.add(chiselReminderOverlay);
@@ -102,6 +102,7 @@ public class AfkAmethystPlugin extends Plugin
         overlayManager.remove(chiselReminderOverlay);
         overlayManager.remove(rockOverlay);
         chiselReminderVisible = false;
+        sessionInitialized = false;
         rockTracker.clear();
         log.info("AFK Amethyst stopped");
     }
@@ -187,6 +188,15 @@ public class AfkAmethystPlugin extends Plugin
     @Subscribe
     public void onGameTick(GameTick event)
     {
+        // GameTick is delivered on RuneLite's client thread. Defer client API
+        // reads until here instead of accessing them from startUp(), which may
+        // be invoked on the Swing event-dispatch thread.
+        if (!sessionInitialized)
+        {
+            session.reset(client.getSkillExperience(Skill.MINING), client.getSkillExperience(Skill.CRAFTING));
+            session.initializeInventory(client.getItemContainer(InventoryID.INV));
+            sessionInitialized = true;
+        }
         session.onGameTick(event);
         Player player = client.getLocalPlayer();
         rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
