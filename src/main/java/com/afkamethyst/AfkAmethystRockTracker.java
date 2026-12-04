@@ -15,6 +15,7 @@ final class AfkAmethystRockTracker
     private int remainingMaximum;
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
+    private int miningGraceTicks;
     private double ticksPerSuccessfulMine;
     private boolean hasPreviousMine;
     private boolean active;
@@ -72,7 +73,22 @@ final class AfkAmethystRockTracker
 
     void onGameTick(GameTick event, boolean mining)
     {
-        if (!active || !mining)
+        if (!active)
+        {
+            return;
+        }
+
+        // Allow short animation gaps between mining attempts, but stop the
+        // countdown after a brief period with no mining activity.
+        if (mining)
+        {
+            miningGraceTicks = 6;
+        }
+        else if (miningGraceTicks > 0)
+        {
+            miningGraceTicks--;
+        }
+        else
         {
             return;
         }
@@ -99,6 +115,7 @@ final class AfkAmethystRockTracker
         remainingMaximum = 0;
         countdownTicks = -1;
         ticksSinceLastMine = 0;
+        miningGraceTicks = 0;
         hasPreviousMine = false;
         active = false;
     }
