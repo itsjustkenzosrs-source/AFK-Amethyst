@@ -1,23 +1,38 @@
-# AFK-Amethyst
+# AFK Amethyst
 
-A RuneLite plugin for Old School RuneScape amethyst mining.
+AFK Amethyst is a RuneLite plugin for Old School RuneScape amethyst mining. It provides a live indicator for the currently selected amethyst rock and a compact AFK overlay with session statistics.
 
-## Planned features
+## Features
 
-- Session-only amethyst mined, Mining XP gained, and Mining XP per hour.
-- Individual amethyst rock depletion and respawn timers.
-- Equipment-aware tracking for relevant mining equipment and bonuses.
-- Optional **Enhanced Amethyst Utilities** for inventory space and session arrowtip/dart tip production counters.
-- Contextual chisel reminder when Enhanced Amethyst Utilities is enabled.
+### Standard features
 
-## Development
+- Tracks the selected amethyst wall object and its remaining mine range.
+- Displays the remaining range above the selected rock while the mouse is over the game viewport.
+- Displays an AFK overlay while the mouse is outside the game viewport.
+- Shows an estimated mining countdown based on observed successful-mine intervals. The exact depletion threshold is random, so the countdown is an estimate rather than a guaranteed timer.
+- Tracks amethyst mined, Mining XP gained, and Mining XP per hour for the current session.
+- Accounts for Expert Mining Gloves when setting the initial remaining-mine range.
 
-This project is based on the official [RuneLite example-plugin template](https://github.com/runelite/example-plugin) and follows the RuneLite Plugin Hub project structure.
+### Enhanced Amethyst Utilities
 
-Open the project in IntelliJ IDEA as a Gradle project. The development client can be launched with:
+The optional **Enhanced Amethyst Utilities** setting is disabled by default. When enabled, it adds:
 
-```bash
-./gradlew run
-```
+- Remaining inventory spaces.
+- Session counters for amethyst arrowtips and dart tips crafted.
+- A contextual reminder when the player is near amethyst rocks without a chisel in their inventory.
 
-The plugin is at an initial scaffold stage. Mining mechanics and statistics will be implemented and tested incrementally; rock timers will not be treated as accurate until depletion and respawn behavior has been verified in-game.
+## Configuration
+
+Open the RuneLite configuration panel and search for **AFK Amethyst**. Enable Enhanced Amethyst Utilities to show the optional utility information.
+
+## Notes on tracking
+
+Amethyst depletion is random. The plugin estimates time remaining from the player's observed successful mining pace and the remaining-mine range; it cannot know the exact hidden depletion roll in advance. Session statistics reset when the plugin is restarted.
+
+## Issues and feedback
+
+Please report bugs or feature requests in the [GitHub Issues](https://github.com/itsjustkenzosrs-source/AFK-Amethyst/issues) page.
+
+## License
+
+This project is licensed under the BSD 2-Clause License. See [LICENSE](LICENSE).
