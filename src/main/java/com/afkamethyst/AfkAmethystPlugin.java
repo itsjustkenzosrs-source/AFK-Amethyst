@@ -3,7 +3,12 @@ package com.afkamethyst;
 import com.google.inject.Provides;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
+import net.runelite.api.Client;
+import net.runelite.api.Skill;
+import net.runelite.api.events.ItemContainerChanged;
+import net.runelite.api.events.StatChanged;
 import net.runelite.client.config.ConfigManager;
+import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.overlay.OverlayManager;
@@ -15,6 +20,9 @@ import net.runelite.client.ui.overlay.OverlayManager;
 public class AfkAmethystPlugin extends Plugin
 {
     @Inject
+    private Client client;
+
+    @Inject
     private AfkAmethystConfig config;
 
     @Inject
@@ -23,9 +31,12 @@ public class AfkAmethystPlugin extends Plugin
     @Inject
     private AfkAmethystOverlay overlay;
 
+    private final AfkAmethystSession session = new AfkAmethystSession();
+
     @Override
     protected void startUp()
     {
+        session.reset(client.getSkillExperience(Skill.MINING));
         overlayManager.add(overlay);
         log.info("AFK Amethyst started");
     }
@@ -37,6 +48,18 @@ public class AfkAmethystPlugin extends Plugin
         log.info("AFK Amethyst stopped");
     }
 
+    @Subscribe
+    public void onStatChanged(StatChanged event)
+    {
+        session.onStatChanged(event);
+    }
+
+    @Subscribe
+    public void onItemContainerChanged(ItemContainerChanged event)
+    {
+        session.onInventoryChanged(event);
+    }
+
     @Provides
     AfkAmethystConfig provideConfig(ConfigManager configManager)
     {
@@ -46,5 +69,10 @@ public class AfkAmethystPlugin extends Plugin
     AfkAmethystConfig getConfig()
     {
         return config;
+    }
+
+    AfkAmethystSession getSession()
+    {
+        return session;
     }
 }
