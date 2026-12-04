@@ -3,7 +3,7 @@ package com.afkamethyst;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
-import java.awt.Point;
+import net.runelite.api.Point;
 import javax.inject.Inject;
 import net.runelite.api.WallObject;
 import net.runelite.client.ui.overlay.Overlay;
