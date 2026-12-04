@@ -17,6 +17,7 @@ import net.runelite.api.Player;
 import net.runelite.api.Skill;
 import net.runelite.api.Tile;
 import net.runelite.api.WallObject;
+import net.runelite.api.coords.WorldPoint;
 import net.runelite.api.events.ChatMessage;
 import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
@@ -201,6 +202,18 @@ public class AfkAmethystPlugin extends Plugin
         Player player = client.getLocalPlayer();
         rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
         updateChiselReminder();
+    }
+
+    boolean isPlayerNearTrackedRock()
+    {
+        Player player = client.getLocalPlayer();
+        WallObject rock = rockTracker.getCurrentRock();
+        if (player == null || player.getWorldLocation() == null || rock == null || rock.getWorldLocation() == null)
+        {
+            return false;
+        }
+
+        return player.getWorldLocation().distanceTo(rock.getWorldLocation()) <= 2;
     }
 
     boolean isMouseOnGameCanvas()
