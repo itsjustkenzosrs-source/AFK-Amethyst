@@ -6,6 +6,7 @@ import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
 import net.runelite.api.gameval.InventoryID;
+import net.runelite.api.events.GameTick;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.client.config.ConfigManager;
@@ -37,7 +38,7 @@ public class AfkAmethystPlugin extends Plugin
     @Override
     protected void startUp()
     {
-        session.reset(client.getSkillExperience(Skill.MINING));
+        session.reset(client.getSkillExperience(Skill.MINING), client.getSkillExperience(Skill.CRAFTING));
         session.initializeInventory(client.getItemContainer(InventoryID.INV));
         overlayManager.add(overlay);
         log.info("AFK Amethyst started");
@@ -60,6 +61,12 @@ public class AfkAmethystPlugin extends Plugin
     public void onItemContainerChanged(ItemContainerChanged event)
     {
         session.onInventoryChanged(event);
+    }
+
+    @Subscribe
+    public void onGameTick(GameTick event)
+    {
+        session.onGameTick(event);
     }
 
     @Provides
