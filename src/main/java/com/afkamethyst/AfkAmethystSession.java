@@ -17,6 +17,7 @@ import net.runelite.api.gameval.InventoryID;
  */
 final class AfkAmethystSession
 {
+    static final int AMETHYST_ID = 21347;
     static final int AMETHYST_ARROW_TIPS_ID = 21350;
     static final int AMETHYST_DART_TIP_ID = 25853;
 
