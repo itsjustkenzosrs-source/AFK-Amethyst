@@ -5,6 +5,7 @@ import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
 import net.runelite.api.Skill;
+import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.StatChanged;
 import net.runelite.client.config.ConfigManager;
@@ -37,6 +38,7 @@ public class AfkAmethystPlugin extends Plugin
     protected void startUp()
     {
         session.reset(client.getSkillExperience(Skill.MINING));
+        session.initializeInventory(client.getItemContainer(InventoryID.INV));
         overlayManager.add(overlay);
         log.info("AFK Amethyst started");
     }
