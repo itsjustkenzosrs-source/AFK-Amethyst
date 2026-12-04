@@ -16,6 +16,7 @@ final class AfkAmethystRockTracker
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
     private int miningGraceTicks;
+    private static final int MINING_ACTIVITY_GRACE_TICKS = 300;
     private double ticksPerSuccessfulMine;
     private boolean hasPreviousMine;
     private boolean active;
@@ -78,11 +79,12 @@ final class AfkAmethystRockTracker
             return;
         }
 
-        // Allow short animation gaps between mining attempts, but stop the
-        // countdown after a brief period with no mining activity.
+        // Mining can go many failed rolls between successful amethyst harvests.
+        // Keep the activity window long enough to measure that real interval;
+        // a six-tick grace window incorrectly discarded most of the elapsed time.
         if (mining)
         {
-            miningGraceTicks = 6;
+            miningGraceTicks = MINING_ACTIVITY_GRACE_TICKS;
         }
         else if (miningGraceTicks > 0)
         {

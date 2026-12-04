@@ -73,6 +73,9 @@ public class AfkAmethystPlugin extends Plugin
     private AfkAmethystOverlay overlay;
 
     @Inject
+    private AfkAmethystFullscreenOverlay fullscreenOverlay;
+
+    @Inject
     private AfkAmethystChiselReminderOverlay chiselReminderOverlay;
 
     @Inject
@@ -91,6 +94,7 @@ public class AfkAmethystPlugin extends Plugin
         sessionInitialized = false;
         rockTracker.clear();
         overlayManager.add(overlay);
+        overlayManager.add(fullscreenOverlay);
         overlayManager.add(chiselReminderOverlay);
         overlayManager.add(rockOverlay);
         log.info("AFK Amethyst started");
@@ -100,6 +104,7 @@ public class AfkAmethystPlugin extends Plugin
     protected void shutDown()
     {
         overlayManager.remove(overlay);
+        overlayManager.remove(fullscreenOverlay);
         overlayManager.remove(chiselReminderOverlay);
         overlayManager.remove(rockOverlay);
         chiselReminderVisible = false;

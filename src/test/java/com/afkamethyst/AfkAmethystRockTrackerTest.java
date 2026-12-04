@@ -105,4 +105,28 @@ public class AfkAmethystRockTrackerTest
         assertTrue(tracker.getCountdownTicks() > 0);
         assertTrue(tracker.getCountdownText().startsWith("~"));
     }
+    @Test
+    public void countsLongFailedRollGapsBetweenSuccessfulMines()
+    {
+        AfkAmethystRockTracker tracker = new AfkAmethystRockTracker();
+        tracker.targetRock(rock(11388, 10, 20), false);
+
+        tracker.onGameTick(null, true);
+        for (int i = 0; i < 50; i++)
+        {
+            tracker.onGameTick(null, false);
+        }
+        tracker.onSuccessfulMine();
+
+        tracker.onGameTick(null, true);
+        for (int i = 0; i < 50; i++)
+        {
+            tracker.onGameTick(null, false);
+        }
+        tracker.onSuccessfulMine();
+
+        assertTrue("The tracker should learn the full interval, not just the short animation window",
+            tracker.getCountdownTicks() >= 25);
+    }
+
 }

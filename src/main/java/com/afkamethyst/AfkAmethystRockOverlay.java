@@ -2,6 +2,7 @@ package com.afkamethyst;
 
 import java.awt.Color;
 import java.awt.Dimension;
+import java.awt.Font;
 import java.awt.Graphics2D;
 import net.runelite.api.Point;
 import javax.inject.Inject;
@@ -13,7 +14,6 @@ import net.runelite.client.ui.overlay.OverlayPosition;
 
 public class AfkAmethystRockOverlay extends Overlay
 {
-    private static final Color BACKGROUND = new Color(24, 16, 32, 220);
     private static final Color TEXT = new Color(239, 160, 235);
 
     @Inject
@@ -30,7 +30,7 @@ public class AfkAmethystRockOverlay extends Overlay
     @Override
     public Dimension render(Graphics2D graphics)
     {
-        if (!plugin.isMouseOnGameCanvas() || !plugin.isPlayerNearTrackedRock())
+        if (!plugin.isPlayerNearTrackedRock())
         {
             return null;
         }
@@ -42,20 +42,21 @@ public class AfkAmethystRockOverlay extends Overlay
             return null;
         }
 
-        String label = "Amethyst: " + remaining;
-        Point point = rock.getCanvasTextLocation(graphics, label, 55);
+        Point point = rock.getCanvasTextLocation(graphics, remaining, 55);
         if (point == null)
         {
             return null;
         }
 
-        int width = graphics.getFontMetrics().stringWidth(label);
-        int x = point.getX() - width / 2 - 7;
-        int y = point.getY() - 15;
-        graphics.setColor(BACKGROUND);
-        graphics.fillRoundRect(x, y, width + 14, 22, 8, 8);
+        java.awt.Font originalFont = graphics.getFont();
+        graphics.setFont(originalFont.deriveFont(Font.BOLD, 16f));
+        graphics.setColor(new Color(20, 12, 28, 210));
+        graphics.drawString(remaining, point.getX() - graphics.getFontMetrics().stringWidth(remaining) / 2 + 1,
+            point.getY() + 1);
         graphics.setColor(TEXT);
-        graphics.drawString(label, point.getX() - width / 2, point.getY());
+        graphics.drawString(remaining, point.getX() - graphics.getFontMetrics().stringWidth(remaining) / 2,
+            point.getY());
+        graphics.setFont(originalFont);
         return null;
     }
 }

@@ -33,7 +33,6 @@ final class AfkAmethystSession
     private int pendingCraftingXp;
     private int pendingArrowTips;
     private int pendingDartTips;
-    private long firstMiningXpAt;
 
     void reset(int currentMiningXp, int currentCraftingXp)
     {
@@ -49,7 +48,6 @@ final class AfkAmethystSession
         pendingCraftingXp = 0;
         pendingArrowTips = 0;
         pendingDartTips = 0;
-        firstMiningXpAt = 0L;
     }
 
     void initializeInventory(ItemContainer container)
@@ -69,11 +67,6 @@ final class AfkAmethystSession
             int gained = Math.max(0, event.getXp() - lastMiningXp);
             miningXpGained += gained;
             lastMiningXp = event.getXp();
-
-            if (miningXpGained > 0 && firstMiningXpAt == 0L)
-            {
-                firstMiningXpAt = System.currentTimeMillis();
-            }
         }
         else if (event.getSkill() == Skill.CRAFTING)
         {
@@ -178,14 +171,4 @@ final class AfkAmethystSession
         return inventorySlotsRemaining;
     }
 
-    int getMiningXpPerHour()
-    {
-        if (miningXpGained <= 0 || firstMiningXpAt == 0L)
-        {
-            return 0;
-        }
-
-        long elapsedMillis = Math.max(1L, System.currentTimeMillis() - firstMiningXpAt);
-        return (int) (miningXpGained * 3_600_000L / elapsedMillis);
-    }
 }
