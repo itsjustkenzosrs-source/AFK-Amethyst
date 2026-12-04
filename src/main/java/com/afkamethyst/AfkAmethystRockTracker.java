@@ -4,21 +4,22 @@ import net.runelite.api.WallObject;
 import net.runelite.api.events.GameTick;
 
 /**
- * Tracks one specific amethyst wall. The count is a range because the game
- * chooses the depletion point randomly; the countdown is an expected-time
- * estimate based on the mining roll cadence and success probability.
+ * Tracks one amethyst rock and learns the player's observed successful-mine
+ * interval. The exact depletion threshold is hidden by the game, so this is
+ * an adaptive estimate, not an exact timer.
  */
 final class AfkAmethystRockTracker
 {
     private WallObject currentRock;
     private int remainingMinimum;
     private int remainingMaximum;
-    private int countdownTicks;
-    private double ticksPerRoll = 3.0;
-    private double successChance = 0.04;
+    private int countdownTicks = -1;
+    private int ticksSinceLastMine;
+    private double ticksPerSuccessfulMine;
+    private boolean hasPreviousMine;
     private boolean active;
 
-    void targetRock(WallObject rock, boolean expertGloves, double rollTicks, int miningLevel)
+    void targetRock(WallObject rock, boolean expertGloves, double ignoredRollTicks, int ignoredMiningLevel)
     {
         if (rock == null)
         {
@@ -31,15 +32,9 @@ final class AfkAmethystRockTracker
             remainingMinimum = expertGloves ? 3 : 2;
             remainingMaximum = expertGloves ? 4 : 3;
             active = true;
+            ticksSinceLastMine = 0;
+            recalculateCountdown();
         }
-
-        ticksPerRoll = Math.max(2.0, rollTicks);
-        // Published amethyst success rates are approximately 3.5% at 92
-        // Mining and 4.3% at 99. Interpolate for the expected-time estimate.
-        // Actual depletion remains random, so the overlay also shows a range.
-        int effectiveLevel = Math.max(92, Math.min(110, miningLevel));
-        successChance = 0.035 + ((effectiveLevel - 92) * (0.008 / 7.0));
-        recalculateCountdown();
     }
 
     void onSuccessfulMine()
@@ -49,6 +44,16 @@ final class AfkAmethystRockTracker
             return;
         }
 
+        if (hasPreviousMine && ticksSinceLastMine > 0)
+        {
+            double observation = ticksSinceLastMine;
+            ticksPerSuccessfulMine = ticksPerSuccessfulMine <= 0
+                ? observation
+                : (ticksPerSuccessfulMine * 0.65) + (observation * 0.35);
+        }
+        hasPreviousMine = true;
+        ticksSinceLastMine = 0;
+
         remainingMinimum = Math.max(0, remainingMinimum - 1);
         remainingMaximum = Math.max(0, remainingMaximum - 1);
         recalculateCountdown();
@@ -56,13 +61,25 @@ final class AfkAmethystRockTracker
 
     private void recalculateCountdown()
     {
+        if (ticksPerSuccessfulMine <= 0 || !active)
+        {
+            countdownTicks = -1;
+            return;
+        }
+
         double expectedRemaining = (remainingMinimum + remainingMaximum) / 2.0;
-        countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerRoll / successChance);
+        countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerSuccessfulMine);
     }
 
     void onGameTick(GameTick event)
     {
-        if (active && countdownTicks > 0)
+        if (!active)
+        {
+            return;
+        }
+
+        ticksSinceLastMine++;
+        if (countdownTicks > 0)
         {
             countdownTicks--;
         }
@@ -81,7 +98,9 @@ final class AfkAmethystRockTracker
         currentRock = null;
         remainingMinimum = 0;
         remainingMaximum = 0;
-        countdownTicks = 0;
+        countdownTicks = -1;
+        ticksSinceLastMine = 0;
+        hasPreviousMine = false;
         active = false;
     }
 
@@ -115,6 +134,10 @@ final class AfkAmethystRockTracker
         if (remainingMaximum <= 0)
         {
             return "Rock depleting";
+        }
+        if (countdownTicks < 0)
+        {
+            return "Learning mining pace";
         }
 
         int seconds = (int) Math.ceil(countdownTicks * 0.6);
