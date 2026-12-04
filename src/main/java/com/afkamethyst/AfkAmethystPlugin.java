@@ -175,6 +175,67 @@ public class AfkAmethystPlugin extends Plugin
         }
     }
 
+    private void updateChiselReminder()
+    {
+        chiselReminderVisible = false;
+        if (!config.enhancedUtilities())
+        {
+            return;
+        }
+
+        ItemContainer inventory = client.getItemContainer(InventoryID.INV);
+        if (inventory != null)
+        {
+            for (Item item : inventory.getItems())
+            {
+                if (item != null && item.getId() == CHISEL_ID && item.getQuantity() > 0)
+                {
+                    return;
+                }
+            }
+        }
+
+        Player player = client.getLocalPlayer();
+        if (player == null || player.getLocalLocation() == null)
+        {
+            return;
+        }
+
+        Tile[][][] tiles = player.getWorldView().getScene().getTiles();
+        int plane = player.getWorldLocation().getPlane();
+        int centerX = player.getLocalLocation().getSceneX();
+        int centerY = player.getLocalLocation().getSceneY();
+        if (plane < 0 || plane >= tiles.length || tiles[plane] == null)
+        {
+            return;
+        }
+
+        for (int x = Math.max(0, centerX - CHISEL_WARNING_RADIUS);
+             x <= Math.min(tiles[plane].length - 1, centerX + CHISEL_WARNING_RADIUS); x++)
+        {
+            if (tiles[plane][x] == null)
+            {
+                continue;
+            }
+            for (int y = Math.max(0, centerY - CHISEL_WARNING_RADIUS);
+                 y <= Math.min(tiles[plane][x].length - 1, centerY + CHISEL_WARNING_RADIUS); y++)
+            {
+                Tile tile = tiles[plane][x][y];
+                WallObject wall = tile == null ? null : tile.getWallObject();
+                if (wall != null && (wall.getId() == AMETHYST_WALL_ID || wall.getId() == AMETHYST_WALL_ALT_ID))
+                {
+                    chiselReminderVisible = true;
+                    return;
+                }
+            }
+        }
+    }
+
+    boolean isChiselReminderVisible()
+    {
+        return chiselReminderVisible;
+    }
+
     private boolean hasExpertMiningGloves()
     {
         ItemContainer equipment = client.getItemContainer(InventoryID.WORN);
