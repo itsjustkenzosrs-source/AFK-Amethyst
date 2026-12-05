@@ -89,8 +89,9 @@ public class AfkAmethystPlugin extends Plugin
         activelyMining = false;
         miningGraceTicks = 0;
         rockTracker.clear();
-        // Use the Calcified Rocks-style centered overlay instead of the old
-        // compact panel plus oversized fullscreen panel.
+        // Show the compact panel while the cursor is anywhere inside RuneLite,
+        // and switch to the centered AFK display only after it leaves the client.
+        overlayManager.add(overlay);
         overlayManager.add(fullscreenOverlay);
         overlayManager.add(chiselReminderOverlay);
         overlayManager.add(rockOverlay);
@@ -214,7 +215,7 @@ public class AfkAmethystPlugin extends Plugin
 
         // Keep the learned interval running through failed mining rolls, but
         // stop it shortly after the player leaves the mining animation.
-        rockTracker.onGameTick(event, activelyMining);
+        rockTracker.onGameTick(event, miningAnimation);
         updateNearbyAmethystRocks();
         updateChiselReminder();
     }
@@ -243,10 +244,8 @@ public class AfkAmethystPlugin extends Plugin
             return false;
         }
 
-        // Treat the entire RuneLite client canvas as "mouse on screen", not
-        // just the 3D viewport. Inventory, minimap, chat and side panels all
-        // count as inside, so the away-from-screen overlay only appears when
-        // the cursor has actually left the RuneLite canvas.
+        // The entire RuneLite canvas counts as on-screen, including inventory,
+        // minimap, chat and side panels—not only the central 3D viewport.
         int x = mouse.getX();
         int y = mouse.getY();
         return x >= 0 && y >= 0
