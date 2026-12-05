@@ -243,20 +243,15 @@ public class AfkAmethystPlugin extends Plugin
             return false;
         }
 
-        Widget[] viewports = {
-            client.getWidget(InterfaceID.Toplevel.OVERLAY_HUD),
-            client.getWidget(InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT),
-            client.getWidget(InterfaceID.ToplevelPreEoc.HUD_CONTAINER_FRONT)
-        };
-        for (Widget viewport : viewports)
-        {
-            if (viewport != null && viewport.getBounds() != null
-                && viewport.getBounds().contains(mouse.getX(), mouse.getY()))
-            {
-                return true;
-            }
-        }
-        return false;
+        // Treat the entire RuneLite client canvas as "mouse on screen", not
+        // just the 3D viewport. Inventory, minimap, chat and side panels all
+        // count as inside, so the away-from-screen overlay only appears when
+        // the cursor has actually left the RuneLite canvas.
+        int x = mouse.getX();
+        int y = mouse.getY();
+        return x >= 0 && y >= 0
+            && x < client.getCanvasWidth()
+            && y < client.getCanvasHeight();
     }
 
     private void updateNearbyAmethystRocks()
