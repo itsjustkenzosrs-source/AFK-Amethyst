@@ -20,10 +20,8 @@ import net.runelite.api.events.ItemContainerChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WallObjectDespawned;
-import net.runelite.api.widgets.Widget;
 import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InventoryID;
-import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.plugins.Plugin;
@@ -238,19 +236,18 @@ public class AfkAmethystPlugin extends Plugin
 
     boolean isMouseOnGameCanvas()
     {
-        net.runelite.api.Point mouse = client.getMouseCanvasPosition();
-        if (mouse == null)
+        // RuneLite's game canvas does not cover the detachable side panel.
+        // Check the pointer against the full RuneLite window so inventory,
+        // minimap, chat, side panels and the title area all count as on-screen.
+        java.awt.PointerInfo pointer = java.awt.MouseInfo.getPointerInfo();
+        if (pointer == null)
         {
             return false;
         }
 
-        // The entire RuneLite canvas counts as on-screen, including inventory,
-        // minimap, chat and side panels—not only the central 3D viewport.
-        int x = mouse.getX();
-        int y = mouse.getY();
-        return x >= 0 && y >= 0
-            && x < client.getCanvasWidth()
-            && y < client.getCanvasHeight();
+        java.awt.Window window = javax.swing.SwingUtilities.getWindowAncestor((java.awt.Component) client);
+        return window != null && window.isShowing()
+            && window.getBounds().contains(pointer.getLocation());
     }
 
     private void updateNearbyAmethystRocks()
