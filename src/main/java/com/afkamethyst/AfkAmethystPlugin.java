@@ -213,7 +213,7 @@ public class AfkAmethystPlugin extends Plugin
 
         // Keep the learned interval running through failed mining rolls, but
         // stop it shortly after the player leaves the mining animation.
-        rockTracker.onGameTick(event, miningAnimation);
+        rockTracker.onGameTick(event, miningAnimation ? player.getAnimation() : -1);
         updateNearbyAmethystRocks();
         updateChiselReminder();
     }
