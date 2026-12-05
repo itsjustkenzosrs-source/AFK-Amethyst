@@ -98,7 +98,7 @@ public class AfkAmethystRockTrackerTest
 
         for (int i = 0; i < 10; i++)
         {
-            tracker.onGameTick(null, true);
+            tracker.onGameTick(null, 100);
         }
         tracker.onSuccessfulMine();
 
@@ -121,7 +121,7 @@ public class AfkAmethystRockTrackerTest
 
         for (int i = 0; i < 50; i++)
         {
-            tracker.onGameTick(null, i % 3 == 0);
+            tracker.onGameTick(null, i % 3 == 0 ? 100 : -1);
         }
         tracker.onSuccessfulMine();
 
@@ -139,15 +139,19 @@ public class AfkAmethystRockTrackerTest
         tracker.onSuccessfulMine();
         for (int i = 0; i < 12; i++) tracker.onGameTick(null, 100);
         tracker.onSuccessfulMine();
-        int firstPickaxeEstimate = tracker.getCountdownTicks();
 
         for (int i = 0; i < 6; i++) tracker.onGameTick(null, 200);
         tracker.onSuccessfulMine();
         for (int i = 0; i < 6; i++) tracker.onGameTick(null, 200);
         tracker.onSuccessfulMine();
 
-        assertTrue("The second pickaxe should learn its own faster interval",
-            tracker.getCountdownTicks() < firstPickaxeEstimate);
+        tracker.targetRock(rock(11388, 11, 20), false);
+        tracker.onGameTick(null, 100);
+        int slowerPickaxeEstimate = tracker.getCountdownTicks();
+        tracker.onGameTick(null, 200);
+        int fasterPickaxeEstimate = tracker.getCountdownTicks();
+
+        assertTrue("The estimate should use the slower pickaxe's learned interval",
+            slowerPickaxeEstimate > fasterPickaxeEstimate);
     }
-
 }
