@@ -4,20 +4,17 @@ import net.runelite.api.WallObject;
 import net.runelite.api.events.GameTick;
 
 /**
- * Tracks one amethyst rock and learns the player's observed successful-mine
- * interval. The exact depletion threshold is hidden by the game, so this is
- * an adaptive estimate, not an exact timer.
+ * Tracks the estimated remaining yield of the selected amethyst wall and
+ * learns the full elapsed interval between successful amethyst messages.
+ * The exact depletion threshold is hidden by the game, so this is an estimate.
  */
 final class AfkAmethystRockTracker
 {
-    private static final int MINING_ACTIVITY_GRACE_TICKS = 3;
-
     private WallObject currentRock;
     private int remainingMinimum;
     private int remainingMaximum;
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
-    private int miningGraceTicks;
     private double ticksPerSuccessfulMine;
     private boolean hasPreviousMine;
     private boolean active;
@@ -75,19 +72,10 @@ final class AfkAmethystRockTracker
         {
             return;
         }
-        if (mining)
-        {
-            miningGraceTicks = MINING_ACTIVITY_GRACE_TICKS;
-        }
-        else if (miningGraceTicks > 0)
-        {
-            miningGraceTicks--;
-        }
-        else
-        {
-            return;
-        }
 
+        // Count every game tick while this wall is being tracked. Successful
+        // chat messages mark the end of an ore interval, so failed rolls and
+        // the gaps between pickaxe animations are included in the measurement.
         ticksSinceLastMine++;
         if (countdownTicks > 0)
         {
@@ -99,7 +87,13 @@ final class AfkAmethystRockTracker
     {
         if (sameRock(currentRock, rock))
         {
-            clear();
+            // Forget this wall's remaining-yield estimate, but keep the
+            // learned mining pace for the next wall in the same session.
+            currentRock = null;
+            remainingMinimum = 0;
+            remainingMaximum = 0;
+            countdownTicks = -1;
+            active = false;
         }
     }
 
@@ -118,7 +112,7 @@ final class AfkAmethystRockTracker
         remainingMaximum = 0;
         countdownTicks = -1;
         ticksSinceLastMine = 0;
-        miningGraceTicks = 0;
+        ticksPerSuccessfulMine = 0;
         hasPreviousMine = false;
         active = false;
     }
