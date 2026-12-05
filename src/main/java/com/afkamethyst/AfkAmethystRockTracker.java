@@ -2,6 +2,8 @@ package com.afkamethyst;
 
 import net.runelite.api.WallObject;
 import net.runelite.api.events.GameTick;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Tracks the estimated remaining yield of the selected amethyst wall and
@@ -16,6 +18,8 @@ final class AfkAmethystRockTracker
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
     private double ticksPerSuccessfulMine;
+    private final Map<Integer, Double> ticksPerPickaxeAnimation = new HashMap<>();
+    private int lastPickaxeAnimation = -1;
     private boolean hasPreviousMine;
     private boolean active;
 
@@ -48,6 +52,13 @@ final class AfkAmethystRockTracker
                 ? observation
                 : (ticksPerSuccessfulMine * 0.65) + (observation * 0.35);
         }
+        if (lastPickaxeAnimation != -1)
+        {
+            double pickaxePace = ticksPerPickaxeAnimation.getOrDefault(lastPickaxeAnimation, 0.0);
+            ticksPerPickaxeAnimation.put(lastPickaxeAnimation, pickaxePace <= 0
+                ? ticksSinceLastMine
+                : (pickaxePace * 0.65) + (ticksSinceLastMine * 0.35));
+        }
         hasPreviousMine = true;
         ticksSinceLastMine = 0;
         remainingMinimum = Math.max(0, remainingMinimum - 1);
@@ -63,19 +74,26 @@ final class AfkAmethystRockTracker
             return;
         }
         double expectedRemaining = (remainingMinimum + remainingMaximum) / 2.0;
-        countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerSuccessfulMine);
+        double learnedPace = lastPickaxeAnimation == -1
+            ? ticksPerSuccessfulMine
+            : ticksPerPickaxeAnimation.getOrDefault(lastPickaxeAnimation, ticksPerSuccessfulMine);
+        countdownTicks = (int) Math.ceil(expectedRemaining * learnedPace);
     }
 
-    void onGameTick(GameTick event, boolean mining)
+    void onGameTick(GameTick event, int miningAnimation)
     {
         if (!active)
         {
             return;
         }
 
-        // Count every game tick while this wall is being tracked. Successful
-        // chat messages mark the end of an ore interval, so failed rolls and
-        // the gaps between pickaxe animations are included in the measurement.
+        // Count every tick between successful mine messages, including failed
+        // rolls and gaps between animations. Remember the latest pickaxe
+        // animation so each tool can build its own observed mining pace.
+        if (miningAnimation != -1)
+        {
+            lastPickaxeAnimation = miningAnimation;
+        }
         ticksSinceLastMine++;
         if (countdownTicks > 0)
         {
@@ -114,6 +132,8 @@ final class AfkAmethystRockTracker
         ticksSinceLastMine = 0;
         ticksPerSuccessfulMine = 0;
         hasPreviousMine = false;
+        ticksPerPickaxeAnimation.clear();
+        lastPickaxeAnimation = -1;
         active = false;
     }
 
