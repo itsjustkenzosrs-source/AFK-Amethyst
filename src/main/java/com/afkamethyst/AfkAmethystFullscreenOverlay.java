@@ -34,7 +34,7 @@ public class AfkAmethystFullscreenOverlay extends Overlay
     @Override
     public Dimension render(Graphics2D graphics)
     {
-        if (!plugin.isActivelyMining() || !plugin.isPlayerNearTrackedRock())
+        if (plugin.isMouseOnGameCanvas() || !plugin.isActivelyMining() || !plugin.isPlayerNearTrackedRock())
         {
             return null;
         }
