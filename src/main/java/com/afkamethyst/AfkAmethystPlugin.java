@@ -1,12 +1,9 @@
 package com.afkamethyst;
 
 import com.google.inject.Provides;
-import java.util.Arrays;
-import java.util.HashSet;
 import java.util.Set;
 import javax.inject.Inject;
 import lombok.extern.slf4j.Slf4j;
-import net.runelite.api.AnimationID;
 import net.runelite.api.Client;
 import net.runelite.api.ChatMessageType;
 import net.runelite.api.EquipmentInventorySlot;
@@ -24,6 +21,7 @@ import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
 import net.runelite.api.events.WallObjectDespawned;
 import net.runelite.api.widgets.Widget;
+import net.runelite.api.gameval.AnimationID;
 import net.runelite.api.gameval.InventoryID;
 import net.runelite.api.gameval.InterfaceID;
 import net.runelite.client.config.ConfigManager;
@@ -41,49 +39,45 @@ public class AfkAmethystPlugin extends Plugin
     private static final int EXPERT_MINING_GLOVES_ID = 21392;
     private static final int CHISEL_ID = 1755;
     private static final int CHISEL_WARNING_RADIUS = 8;
+    private static final int MINING_GRACE_TICKS = 3;
 
-    private static final Set<Integer> MINING_ANIMATIONS = new HashSet<>(Arrays.asList(
-        AnimationID.MINING_MOTHERLODE_3A,
-        AnimationID.MINING_MOTHERLODE_ADAMANT,
-        AnimationID.MINING_MOTHERLODE_BLACK,
-        AnimationID.MINING_MOTHERLODE_BRONZE,
-        AnimationID.MINING_MOTHERLODE_CRYSTAL,
-        AnimationID.MINING_MOTHERLODE_DRAGON,
-        AnimationID.MINING_MOTHERLODE_DRAGON_OR,
-        AnimationID.MINING_MOTHERLODE_DRAGON_OR_TRAILBLAZER,
-        AnimationID.MINING_MOTHERLODE_DRAGON_UPGRADED,
-        AnimationID.MINING_MOTHERLODE_GILDED,
-        AnimationID.MINING_MOTHERLODE_INFERNAL,
-        AnimationID.MINING_MOTHERLODE_IRON,
-        AnimationID.MINING_MOTHERLODE_MITHRIL,
-        AnimationID.MINING_MOTHERLODE_RUNE,
-        AnimationID.MINING_MOTHERLODE_STEEL
-    ));
+    // These are the wall-mining animations used by Calcified Rocks and other
+    // wall deposits. The previous list contained Motherlode Mine animations.
+    private static final Set<Integer> MINING_ANIMATIONS = Set.of(
+        AnimationID.HUMAN_MINING_3A_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_ADAMANT_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_BLACK_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_BRONZE_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_CRYSTAL_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_DRAGON_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_ZALCANO_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_TRAILBLAZER_PICKAXE_NO_INFERNAL_WALL,
+        AnimationID.HUMAN_MINING_DRAGON_PICKAXE_PRETTY_WALL,
+        AnimationID.HUMAN_MINING_GILDED_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_INFERNAL_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_TRAILBLAZER_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_IRON_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_MITHRIL_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_RUNE_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_STEEL_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_LEAGUE_TRAILBLAZER_PICKAXE_WALL,
+        AnimationID.HUMAN_MINING_TRAILBLAZER_RELOADED_PICKAXE_NO_INFERNAL_WALL
+    );
 
-    @Inject
-    private Client client;
-
-    @Inject
-    private AfkAmethystConfig config;
-
-    @Inject
-    private OverlayManager overlayManager;
-
-    @Inject
-    private AfkAmethystOverlay overlay;
-
-    @Inject
-    private AfkAmethystFullscreenOverlay fullscreenOverlay;
-
-    @Inject
-    private AfkAmethystChiselReminderOverlay chiselReminderOverlay;
-
-    @Inject
-    private AfkAmethystRockOverlay rockOverlay;
+    @Inject private Client client;
+    @Inject private AfkAmethystConfig config;
+    @Inject private OverlayManager overlayManager;
+    @Inject private AfkAmethystOverlay overlay;
+    @Inject private AfkAmethystFullscreenOverlay fullscreenOverlay;
+    @Inject private AfkAmethystChiselReminderOverlay chiselReminderOverlay;
+    @Inject private AfkAmethystRockOverlay rockOverlay;
 
     private boolean chiselReminderVisible;
     private boolean nearAmethystRocks;
     private boolean sessionInitialized;
+    private boolean activelyMining;
+    private int miningGraceTicks;
 
     private final AfkAmethystSession session = new AfkAmethystSession();
     private final AfkAmethystRockTracker rockTracker = new AfkAmethystRockTracker();
@@ -92,8 +86,11 @@ public class AfkAmethystPlugin extends Plugin
     protected void startUp()
     {
         sessionInitialized = false;
+        activelyMining = false;
+        miningGraceTicks = 0;
         rockTracker.clear();
-        overlayManager.add(overlay);
+        // Use the Calcified Rocks-style centered overlay instead of the old
+        // compact panel plus oversized fullscreen panel.
         overlayManager.add(fullscreenOverlay);
         overlayManager.add(chiselReminderOverlay);
         overlayManager.add(rockOverlay);
@@ -110,6 +107,8 @@ public class AfkAmethystPlugin extends Plugin
         chiselReminderVisible = false;
         nearAmethystRocks = false;
         sessionInitialized = false;
+        activelyMining = false;
+        miningGraceTicks = 0;
         rockTracker.clear();
         log.info("AFK Amethyst stopped");
     }
@@ -133,8 +132,6 @@ public class AfkAmethystPlugin extends Plugin
             && "You manage to mine some amethyst.".equals(event.getMessage()))
         {
             session.recordAmethystMineMessage();
-            // The tracker is bound to the wall object selected by the player's
-            // Mine interaction, rather than whichever rock happens to be in front.
             rockTracker.onSuccessfulMine();
         }
     }
@@ -195,18 +192,29 @@ public class AfkAmethystPlugin extends Plugin
     @Subscribe
     public void onGameTick(GameTick event)
     {
-        // GameTick is delivered on RuneLite's client thread. Defer client API
-        // reads until here instead of accessing them from startUp(), which may
-        // be invoked on the Swing event-dispatch thread.
         if (!sessionInitialized)
         {
             session.reset(client.getSkillExperience(Skill.MINING), client.getSkillExperience(Skill.CRAFTING));
             session.initializeInventory(client.getItemContainer(InventoryID.INV));
             sessionInitialized = true;
         }
+
         session.onGameTick(event);
         Player player = client.getLocalPlayer();
-        rockTracker.onGameTick(event, player != null && MINING_ANIMATIONS.contains(player.getAnimation()));
+        boolean miningAnimation = player != null && MINING_ANIMATIONS.contains(player.getAnimation());
+        if (miningAnimation)
+        {
+            miningGraceTicks = MINING_GRACE_TICKS;
+        }
+        else if (miningGraceTicks > 0)
+        {
+            miningGraceTicks--;
+        }
+        activelyMining = miningGraceTicks > 0;
+
+        // Keep the learned interval running through failed mining rolls, but
+        // stop it shortly after the player leaves the mining animation.
+        rockTracker.onGameTick(event, activelyMining);
         updateNearbyAmethystRocks();
         updateChiselReminder();
     }
@@ -219,8 +227,12 @@ public class AfkAmethystPlugin extends Plugin
         {
             return false;
         }
-
         return player.getWorldLocation().distanceTo(rock.getWorldLocation()) <= 2;
+    }
+
+    boolean isActivelyMining()
+    {
+        return activelyMining;
     }
 
     boolean isMouseOnGameCanvas()
@@ -236,10 +248,10 @@ public class AfkAmethystPlugin extends Plugin
             client.getWidget(InterfaceID.ToplevelOsrsStretch.HUD_CONTAINER_FRONT),
             client.getWidget(InterfaceID.ToplevelPreEoc.HUD_CONTAINER_FRONT)
         };
-
         for (Widget viewport : viewports)
         {
-            if (viewport != null && viewport.getBounds() != null && viewport.getBounds().contains(mouse.getX(), mouse.getY()))
+            if (viewport != null && viewport.getBounds() != null
+                && viewport.getBounds().contains(mouse.getX(), mouse.getY()))
             {
                 return true;
             }
@@ -310,7 +322,6 @@ public class AfkAmethystPlugin extends Plugin
                 }
             }
         }
-
         chiselReminderVisible = true;
     }
 
@@ -326,7 +337,6 @@ public class AfkAmethystPlugin extends Plugin
         {
             return false;
         }
-
         Item gloves = equipment.getItem(EquipmentInventorySlot.GLOVES.getSlotIdx());
         return gloves != null && gloves.getId() == EXPERT_MINING_GLOVES_ID;
     }
@@ -337,18 +347,7 @@ public class AfkAmethystPlugin extends Plugin
         return configManager.getConfig(AfkAmethystConfig.class);
     }
 
-    AfkAmethystConfig getConfig()
-    {
-        return config;
-    }
-
-    AfkAmethystSession getSession()
-    {
-        return session;
-    }
-
-    AfkAmethystRockTracker getRockTracker()
-    {
-        return rockTracker;
-    }
+    AfkAmethystConfig getConfig() { return config; }
+    AfkAmethystSession getSession() { return session; }
+    AfkAmethystRockTracker getRockTracker() { return rockTracker; }
 }
