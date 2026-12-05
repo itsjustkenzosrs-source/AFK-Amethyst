@@ -10,13 +10,14 @@ import net.runelite.api.events.GameTick;
  */
 final class AfkAmethystRockTracker
 {
+    private static final int MINING_ACTIVITY_GRACE_TICKS = 3;
+
     private WallObject currentRock;
     private int remainingMinimum;
     private int remainingMaximum;
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
     private int miningGraceTicks;
-    private static final int MINING_ACTIVITY_GRACE_TICKS = 300;
     private double ticksPerSuccessfulMine;
     private boolean hasPreviousMine;
     private boolean active;
@@ -27,7 +28,6 @@ final class AfkAmethystRockTracker
         {
             return;
         }
-
         if (!sameRock(currentRock, rock))
         {
             currentRock = rock;
@@ -44,7 +44,6 @@ final class AfkAmethystRockTracker
         {
             return;
         }
-
         if (hasPreviousMine && ticksSinceLastMine > 0)
         {
             double observation = ticksSinceLastMine;
@@ -54,7 +53,6 @@ final class AfkAmethystRockTracker
         }
         hasPreviousMine = true;
         ticksSinceLastMine = 0;
-
         remainingMinimum = Math.max(0, remainingMinimum - 1);
         remainingMaximum = Math.max(0, remainingMaximum - 1);
         recalculateCountdown();
@@ -67,7 +65,6 @@ final class AfkAmethystRockTracker
             countdownTicks = -1;
             return;
         }
-
         double expectedRemaining = (remainingMinimum + remainingMaximum) / 2.0;
         countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerSuccessfulMine);
     }
@@ -78,10 +75,6 @@ final class AfkAmethystRockTracker
         {
             return;
         }
-
-        // Mining can go many failed rolls between successful amethyst harvests.
-        // Keep the activity window long enough to measure that real interval;
-        // a six-tick grace window incorrectly discarded most of the elapsed time.
         if (mining)
         {
             miningGraceTicks = MINING_ACTIVITY_GRACE_TICKS;
@@ -130,10 +123,7 @@ final class AfkAmethystRockTracker
         active = false;
     }
 
-    WallObject getCurrentRock()
-    {
-        return currentRock;
-    }
+    WallObject getCurrentRock() { return currentRock; }
 
     String getRemainingText()
     {
@@ -155,7 +145,7 @@ final class AfkAmethystRockTracker
     {
         if (!active || currentRock == null)
         {
-            return "Waiting for mining";
+            return "";
         }
         if (remainingMaximum <= 0)
         {
@@ -165,7 +155,6 @@ final class AfkAmethystRockTracker
         {
             return "Learning mining pace";
         }
-
         int seconds = (int) Math.ceil(countdownTicks * 0.6);
         return String.format("~%d:%02d", seconds / 60, seconds % 60);
     }
