@@ -90,9 +90,10 @@ final class AfkAmethystRockTracker
         // Count every tick between successful mine messages, including failed
         // rolls and gaps between animations. Remember the latest pickaxe
         // animation so each tool can build its own observed mining pace.
-        if (miningAnimation != -1)
+        if (miningAnimation != -1 && lastPickaxeAnimation != miningAnimation)
         {
             lastPickaxeAnimation = miningAnimation;
+            recalculateCountdown();
         }
         ticksSinceLastMine++;
         if (countdownTicks > 0)
