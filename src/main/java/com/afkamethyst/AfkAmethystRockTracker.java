@@ -2,23 +2,24 @@ package com.afkamethyst;
 
 import net.runelite.api.WallObject;
 import net.runelite.api.events.GameTick;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
- * Tracks one amethyst rock and learns the player's observed successful-mine
- * interval. The exact depletion threshold is hidden by the game, so this is
- * an adaptive estimate, not an exact timer.
+ * Tracks the estimated remaining yield of the selected amethyst wall and
+ * learns the full elapsed interval between successful amethyst messages.
+ * The exact depletion threshold is hidden by the game, so this is an estimate.
  */
 final class AfkAmethystRockTracker
 {
-    private static final int MINING_ACTIVITY_GRACE_TICKS = 3;
-
     private WallObject currentRock;
     private int remainingMinimum;
     private int remainingMaximum;
     private int countdownTicks = -1;
     private int ticksSinceLastMine;
-    private int miningGraceTicks;
     private double ticksPerSuccessfulMine;
+    private final Map<Integer, Double> ticksPerPickaxeAnimation = new HashMap<>();
+    private int lastPickaxeAnimation = -1;
     private boolean hasPreviousMine;
     private boolean active;
 
@@ -51,6 +52,13 @@ final class AfkAmethystRockTracker
                 ? observation
                 : (ticksPerSuccessfulMine * 0.65) + (observation * 0.35);
         }
+        if (lastPickaxeAnimation != -1)
+        {
+            double pickaxePace = ticksPerPickaxeAnimation.getOrDefault(lastPickaxeAnimation, 0.0);
+            ticksPerPickaxeAnimation.put(lastPickaxeAnimation, pickaxePace <= 0
+                ? ticksSinceLastMine
+                : (pickaxePace * 0.65) + (ticksSinceLastMine * 0.35));
+        }
         hasPreviousMine = true;
         ticksSinceLastMine = 0;
         remainingMinimum = Math.max(0, remainingMinimum - 1);
@@ -66,28 +74,27 @@ final class AfkAmethystRockTracker
             return;
         }
         double expectedRemaining = (remainingMinimum + remainingMaximum) / 2.0;
-        countdownTicks = (int) Math.ceil(expectedRemaining * ticksPerSuccessfulMine);
+        double learnedPace = lastPickaxeAnimation == -1
+            ? ticksPerSuccessfulMine
+            : ticksPerPickaxeAnimation.getOrDefault(lastPickaxeAnimation, ticksPerSuccessfulMine);
+        countdownTicks = (int) Math.ceil(expectedRemaining * learnedPace);
     }
 
-    void onGameTick(GameTick event, boolean mining)
+    void onGameTick(GameTick event, int miningAnimation)
     {
         if (!active)
         {
             return;
         }
-        if (mining)
-        {
-            miningGraceTicks = MINING_ACTIVITY_GRACE_TICKS;
-        }
-        else if (miningGraceTicks > 0)
-        {
-            miningGraceTicks--;
-        }
-        else
-        {
-            return;
-        }
 
+        // Count every tick between successful mine messages, including failed
+        // rolls and gaps between animations. Remember the latest pickaxe
+        // animation so each tool can build its own observed mining pace.
+        if (miningAnimation != -1 && lastPickaxeAnimation != miningAnimation)
+        {
+            lastPickaxeAnimation = miningAnimation;
+            recalculateCountdown();
+        }
         ticksSinceLastMine++;
         if (countdownTicks > 0)
         {
@@ -99,7 +106,13 @@ final class AfkAmethystRockTracker
     {
         if (sameRock(currentRock, rock))
         {
-            clear();
+            // Forget this wall's remaining-yield estimate, but keep the
+            // learned mining pace for the next wall in the same session.
+            currentRock = null;
+            remainingMinimum = 0;
+            remainingMaximum = 0;
+            countdownTicks = -1;
+            active = false;
         }
     }
 
@@ -118,8 +131,10 @@ final class AfkAmethystRockTracker
         remainingMaximum = 0;
         countdownTicks = -1;
         ticksSinceLastMine = 0;
-        miningGraceTicks = 0;
+        ticksPerSuccessfulMine = 0;
         hasPreviousMine = false;
+        ticksPerPickaxeAnimation.clear();
+        lastPickaxeAnimation = -1;
         active = false;
     }
 

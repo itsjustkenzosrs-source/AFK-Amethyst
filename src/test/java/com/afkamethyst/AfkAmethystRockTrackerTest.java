@@ -92,13 +92,13 @@ public class AfkAmethystRockTrackerTest
 
         for (int i = 0; i < 10; i++)
         {
-            tracker.onGameTick(null, true);
+            tracker.onGameTick(null, 100);
         }
         tracker.onSuccessfulMine();
 
         for (int i = 0; i < 10; i++)
         {
-            tracker.onGameTick(null, true);
+            tracker.onGameTick(null, 100);
         }
         tracker.onSuccessfulMine();
 
@@ -115,13 +115,13 @@ public class AfkAmethystRockTrackerTest
         // an individual attempt does not produce an amethyst.
         for (int i = 0; i < 50; i++)
         {
-            tracker.onGameTick(null, i % 3 == 0);
+            tracker.onGameTick(null, i % 3 == 0 ? 100 : -1);
         }
         tracker.onSuccessfulMine();
 
         for (int i = 0; i < 50; i++)
         {
-            tracker.onGameTick(null, i % 3 == 0);
+            tracker.onGameTick(null, i % 3 == 0 ? 100 : -1);
         }
         tracker.onSuccessfulMine();
 
@@ -129,4 +129,29 @@ public class AfkAmethystRockTrackerTest
             tracker.getCountdownTicks() >= 25);
     }
 
+    @Test
+    public void keepsSeparateLearnedPaceForDifferentPickaxes()
+    {
+        AfkAmethystRockTracker tracker = new AfkAmethystRockTracker();
+        tracker.targetRock(rock(11388, 10, 20), false);
+
+        for (int i = 0; i < 12; i++) tracker.onGameTick(null, 100);
+        tracker.onSuccessfulMine();
+        for (int i = 0; i < 12; i++) tracker.onGameTick(null, 100);
+        tracker.onSuccessfulMine();
+
+        for (int i = 0; i < 6; i++) tracker.onGameTick(null, 200);
+        tracker.onSuccessfulMine();
+        for (int i = 0; i < 6; i++) tracker.onGameTick(null, 200);
+        tracker.onSuccessfulMine();
+
+        tracker.targetRock(rock(11388, 11, 20), false);
+        tracker.onGameTick(null, 100);
+        int slowerPickaxeEstimate = tracker.getCountdownTicks();
+        tracker.onGameTick(null, 200);
+        int fasterPickaxeEstimate = tracker.getCountdownTicks();
+
+        assertTrue("The estimate should use the slower pickaxe's learned interval",
+            slowerPickaxeEstimate > fasterPickaxeEstimate);
+    }
 }
