@@ -111,17 +111,17 @@ public class AfkAmethystRockTrackerTest
         AfkAmethystRockTracker tracker = new AfkAmethystRockTracker();
         tracker.targetRock(rock(11388, 10, 20), false);
 
-        tracker.onGameTick(null, true);
+        // A real mining cycle contains repeated pickaxe animations, even when
+        // an individual attempt does not produce an amethyst.
         for (int i = 0; i < 50; i++)
         {
-            tracker.onGameTick(null, false);
+            tracker.onGameTick(null, i % 3 == 0);
         }
         tracker.onSuccessfulMine();
 
-        tracker.onGameTick(null, true);
         for (int i = 0; i < 50; i++)
         {
-            tracker.onGameTick(null, false);
+            tracker.onGameTick(null, i % 3 == 0);
         }
         tracker.onSuccessfulMine();
 
