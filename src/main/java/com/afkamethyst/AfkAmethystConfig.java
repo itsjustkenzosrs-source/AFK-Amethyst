@@ -17,15 +17,15 @@ public interface AfkAmethystConfig extends Config
     {
         return false;
     }
-    @Range(min = 80, max = 255)
+
+    @Range(min = 10, max = 85)
     @ConfigItem(
         keyName = "overlayOpacity",
         name = "Overlay opacity",
-        description = "Adjust the transparency of the AFK Amethyst panels"
+        description = "Adjust the dark tint behind the centered mining overlay"
     )
     default int overlayOpacity()
     {
-        return 220;
+        return 35;
     }
-
 }
